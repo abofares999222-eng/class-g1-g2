@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بطاقة باركود QR — نسخة الصف ونسخة فارس</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:16px;
+    font-family:Tahoma,Arial,sans-serif;
+    background:#f4f7fb;color:#0f172a;
+    direction:rtl;text-align:center;
+  }
+  .sheet{
+    max-width:840px;margin:0 auto;background:#fff;
+    border:2.5px solid #0f766e;border-radius:20px;padding:20px;
+  }
+  h1{margin:0 0 6px;font-size:24px;color:#0f766e}
+  .sub{margin:0 0 16px;font-size:13px;font-weight:700;color:#475569}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .box{
+    border:2px solid #cbd5e1;border-radius:16px;padding:16px;
+    background:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .box.class-box{border-color:#0369a1;background:#f0f9ff}
+  .box.faris-box{border-color:#b45309;background:#fffbeb}
+  .tag{font-size:18px;font-weight:900;color:#0f172a}
+  .qr-holder{
+    width:210px;height:210px;background:#fff;border:2px solid #e2e8f0;
+    border-radius:12px;display:flex;align-items:center;justify-content:center;padding:8px;
+  }
+  .url{
+    font-family:Consolas,monospace;font-size:12px;direction:ltr;
+    background:#fff;border:1px solid #cbd5e1;border-radius:8px;
+    padding:6px 10px;width:100%;word-break:break-all;color:#0f172a;
+  }
+  .note{font-size:12px;font-weight:700;color:#475569}
+  .actions{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    border:none;border-radius:12px;padding:10px 18px;font-weight:900;
+    font-size:14px;cursor:pointer;font-family:inherit;background:#0369a1;color:#fff;
+  }
+  .footer{
+    margin-top:14px;padding-top:10px;border-top:1.5px dashed #cbd5e1;
+    font-size:12px;font-weight:700;color:#475569;
+  }
+  @media print{
+    @page{size:A4 portrait;margin:10mm}
+    body{background:#fff;padding:0}
+    .actions{display:none}
+    .sheet{border-width:2px}
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <h1>بطاقة باركود QR السريعة</h1>
+    <div class="sub">امسح الباركود لفتح النسخة المطلوبة مباشرة دون تسجيل دخول</div>
+
+    <div class="grid">
+      <div class="box class-box">
+        <div class="tag">🏫 النسخة الصفية (الأول والثاني)</div>
+        <div class="qr-holder" id="qrClass"></div>
+        <div class="url">https://abofares999222-eng.github.io/class-g1-g2/</div>
+        <div class="note">رمز الإدارة الصفي: ٢٤٦٨١٠</div>
+      </div>
+
+      <div class="box faris-box">
+        <div class="tag">⭐ نسخة فارس</div>
+        <div class="qr-holder" id="qrFaris"></div>
+        <div class="url">https://abofares999222-eng.github.io/faris-plus/</div>
+        <div class="note">حفظ مستقل للتقدم والأوسمة</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" type="button" onclick="window.print()">🖨️ طباعة الورقة</button>
+    </div>
+
+    <div class="footer">© ٢٠٢٦ جميع الحقوق محفوظة — إعداد: الأستاذ عيسى الحربي • مجمع الجهراء التعليمي</div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+  var classUrl = "https://abofares999222-eng.github.io/class-g1-g2/";
+  var farisUrl = "https://abofares999222-eng.github.io/faris-plus/";
+
+  function makeQr(id, text){
+    var el = document.getElementById(id);
+    if(!el) return;
+    if(typeof QRCode !== "undefined"){
+      new QRCode(el, {text: text, width: 190, height: 190});
+    }else{
+      var img = document.createElement("img");
+      img.alt = "QR";
+      img.width = 190;
+      img.height = 190;
+      img.src = "https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=" + encodeURIComponent(text);
+      el.appendChild(img);
+    }
+  }
+  makeQr("qrClass", classUrl);
+  makeQr("qrFaris", farisUrl);
+})();
+</script>
+</body>
+</html>
