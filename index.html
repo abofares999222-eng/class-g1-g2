@@ -573,8 +573,16 @@
       var ob=document.getElementById("opts");
       opts.forEach(function(v){var b=document.createElement("button");b.className="opt";b.textContent=ar(v);b.onclick=function(){handleAnswer(v===ans,b);};ob.appendChild(b);});
     }else if(g==="col"){
-      var pairs=[];
-      for(var i=0;i<4;i++){var p=genAddNoCarry();var x=(p.a%10)||1,y=(p.b%10)||1;pairs.push({q:ar(x)+" + "+ar(y),a:ar(x+y)});}
+      var pairs=[], usedSums={}, guard=0;
+      while(pairs.length<4 && guard<300){
+        guard++;
+        var p=genAddNoCarry();
+        var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
+        if(!usedSums[sum]){
+          usedSums[sum]=true;
+          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum)});
+        }
+      }
       var left=shuffle(pairs.map(function(p,i){return{id:i,txt:p.q};})),right=shuffle(pairs.map(function(p,i){return{id:i,txt:p.a};})),selL=null,placed=0;
       box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل كل مسألة بناتجها:</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>";
       var cL=document.getElementById("cL"),cR=document.getElementById("cR");
