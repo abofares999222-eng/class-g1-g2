@@ -188,13 +188,17 @@
   .c-item{
     padding:12px;border-radius:14px;border:3px solid #cbd5e1;font-size:18px;font-weight:900;
     cursor:pointer;background:#fff;min-height:56px;display:flex;align-items:center;justify-content:center;
-    font-family:inherit;color:#0f172a;transition:transform .35s ease,background .25s ease;
+    font-family:inherit;color:#0f172a;transition:transform .25s ease,background .25s ease,box-shadow .2s ease;
+    user-select:none;-webkit-user-select:none;
   }
-  .c-item.sel{transform:scale(1.04);box-shadow:0 0 0 3px #0f766e}
+  .c-item[draggable="true"]{cursor:grab}
+  .c-item.sel{transform:scale(1.04);box-shadow:0 0 0 3.5px #0f766e}
+  .c-item.drag-over{box-shadow:0 0 0 4px #0284c7;background:#e0f2fe!important;transform:scale(1.02)}
   .c-item.matched{cursor:default;border-width:3.5px}
   .c-item.wrong-placed{box-shadow:0 0 0 3px rgba(220,38,38,.28)}
   .c-item.sort-highlight{transform:translateY(-4px) scale(1.03);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
   .c-item.empty-slot{background:rgba(255,255,255,.35)!important;border:2.5px dashed #94a3b8!important;color:transparent!important;pointer-events:none}
+  .col-hint{font-size:13px;font-weight:800;color:#475569;margin:-6px 0 10px}
 
   .book-table{display:grid;grid-template-columns:1fr 1.25fr;max-width:680px;margin:10px auto;border:3px solid #1f2937;background:#fff;border-radius:12px;overflow:hidden}
   .book-cell-hdr{padding:10px 6px;font-weight:900;font-size:17px;border-bottom:3px solid #1f2937;text-align:center}
@@ -602,14 +606,101 @@
         var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
         if(!usedSums[sum]){
           usedSums[sum]=true;
-          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum)});
+          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum), sum:sum});
         }
       }
-      var left=shuffle(pairs.map(function(p,i){return{id:i,txt:p.q};})),right=shuffle(pairs.map(function(p,i){return{id:i,txt:p.a};})),selL=null,placed=0;
-      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل كل مسألة بناتجها:</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>";
-      var cL=document.getElementById("cL"),cR=document.getElementById("cR");
-      left.forEach(function(it,idx){var d=document.createElement("button");d.type="button";d.className="c-item";d.textContent=it.txt;d.dataset.id=it.id;d.style.background=COL_PALETTE[idx%8];d.style.borderColor=COL_BORDERS[idx%8];d.onclick=function(){cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});d.classList.add("sel");selL=d;};cL.appendChild(d);});
-      right.forEach(function(it){var d=document.createElement("button");d.type="button";d.className="c-item";d.textContent=it.txt;d.onclick=function(){if(!selL||d.classList.contains("matched"))return;var ok=Number(selL.dataset.id)===it.id;d.classList.add("matched");d.style.borderColor=ok?"#16a34a":"#dc2626";d.textContent=selL.textContent+" = "+it.txt+(ok?" ✓":" ✗");selL.classList.add("empty-slot");selL.disabled=true;selL=null;placed++;if(!ok)handleAnswer(false,d);else{soundGood();state.stars+=1;saveState();renderTop();}if(placed===4&&state.lives>0)setTimeout(function(){if(state.qIdx>=TOTAL_Q)completeCurrentGame();else{state.qIdx++;saveState();renderTop();renderGame();}},700);};cR.appendChild(d);});
+      var left=shuffle(pairs.map(function(p,i){return{id:i,txt:p.q};}));
+      var right=shuffle(pairs.map(function(p,i){return{id:i,txt:p.a};}));
+      var selL=null, draggedL=null, placed=0;
+
+      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل كل مسألة بناتجها:</div><div class='col-hint'>اسحب البطاقة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>";
+      var cL=document.getElementById("cL"), cR=document.getElementById("cR");
+
+      function matchPair(srcBtn, targetBtn){
+        if(!srcBtn || !targetBtn || targetBtn.classList.contains("matched") || srcBtn.disabled) return;
+        var ok = Number(srcBtn.dataset.id) === Number(targetBtn.dataset.id);
+        targetBtn.classList.remove("drag-over");
+        targetBtn.classList.add("matched");
+        targetBtn.style.borderColor = ok ? "#16a34a" : "#dc2626";
+        targetBtn.style.background = ok ? "#dcfce7" : "#fee2e2";
+        targetBtn.textContent = srcBtn.textContent + " = " + targetBtn.textContent + (ok ? " ✓" : " ✗");
+        srcBtn.classList.remove("sel");
+        srcBtn.classList.add("empty-slot");
+        srcBtn.disabled = true;
+        srcBtn.draggable = false;
+        selL = null; draggedL = null;
+        placed++;
+        if(!ok){
+          handleAnswer(false, targetBtn);
+        }else{
+          soundGood();
+          state.stars += 1;
+          saveState();
+          renderTop();
+        }
+        if(placed === 4 && state.lives > 0){
+          setTimeout(function(){
+            if(state.qIdx >= TOTAL_Q) completeCurrentGame();
+            else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
+          }, 700);
+        }
+      }
+
+      left.forEach(function(it,idx){
+        var d=document.createElement("button");
+        d.type="button";
+        d.className="c-item";
+        d.textContent=it.txt;
+        d.dataset.id=it.id;
+        d.draggable=true;
+        d.style.background=COL_PALETTE[idx%8];
+        d.style.borderColor=COL_BORDERS[idx%8];
+        d.onclick=function(){
+          if(d.disabled) return;
+          cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});
+          d.classList.add("sel");
+          selL=d;
+        };
+        d.addEventListener("dragstart", function(e){
+          if(d.disabled){ e.preventDefault(); return; }
+          draggedL = d;
+          selL = d;
+          d.classList.add("sel");
+          if(e.dataTransfer){ e.dataTransfer.setData("text/plain", d.dataset.id); e.dataTransfer.effectAllowed = "move"; }
+        });
+        d.addEventListener("dragend", function(){
+          draggedL = null;
+          cR.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("drag-over");});
+          if(!d.disabled) d.classList.remove("sel");
+        });
+        cL.appendChild(d);
+      });
+
+      right.forEach(function(it){
+        var d=document.createElement("button");
+        d.type="button";
+        d.className="c-item";
+        d.textContent=it.txt;
+        d.dataset.id=it.id;
+        d.onclick=function(){
+          if(selL) matchPair(selL, d);
+        };
+        d.addEventListener("dragover", function(e){
+          if(d.classList.contains("matched")) return;
+          e.preventDefault();
+          d.classList.add("drag-over");
+        });
+        d.addEventListener("dragleave", function(){
+          d.classList.remove("drag-over");
+        });
+        d.addEventListener("drop", function(e){
+          e.preventDefault();
+          d.classList.remove("drag-over");
+          var src = draggedL || selL;
+          if(src) matchPair(src, d);
+        });
+        cR.appendChild(d);
+      });
     }else if(g==="tens"){
       var target=rand(11,99),tTarget=Math.floor(target/10),oTarget=target%10,tCur=0,oCur=0;
       box.innerHTML="<div class='q-badge'>الآحاد والعشرات</div><div class='word-chip chip-"+themeIdx+"'>أقرأ: "+numToArabicWords(target)+" — أكتب: "+ar(target)+"</div><div class='q-prompt'>مثّل العدد على الجدول ثم اضغط «تحقق»</div><div class='book-table'><div class='book-cell-hdr ones-hdr'>آحاد (<span id='oLbl'>٠</span>)</div><div class='book-cell-hdr tens-hdr'>عَشَرات (<span id='tLbl'>٠</span>)</div><div class='book-cell-body ones-body'><span class='zone-tag ones-tag'>مكعبات الآحاد</span><div class='cubes-wrap' id='cubesBox'></div></div><div class='book-cell-body tens-body'><span class='zone-tag tens-tag'>أعمدة العشرات</span><div class='rods-wrap' id='rodsBox'></div></div></div><div class='lab-grid'><div class='lab-col'><button class='btn' style='background:#15803d;color:#fff' id='oPlus' type='button'>+ آحاد</button><button class='btn' id='oMinus' type='button'>− آحاد</button></div><div class='lab-col'><button class='btn btn-gold' id='tPlus' type='button'>+ عشرة</button><button class='btn' id='tMinus' type='button'>− عشرة</button></div><div class='lab-check-row'><button class='btn btn-main' id='chkTens' type='button'>✓ تحقق</button></div></div>";
