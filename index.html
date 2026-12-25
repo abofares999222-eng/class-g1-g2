@@ -636,11 +636,11 @@
         "<div class='q-badge'>العمودان</div>" +
         "<div class='q-prompt'>وصّل مسائل هذه الجولة ثم شاهد التصحيح والفرز:</div>" +
         "<div class='col-hint'>اسحب المسألة أو انقر عليها ثم على الناتج • انقر على صف موصّل لفكّه أو تغيير ناتجه</div>" +
-        "<div class='cols-wrap'><div class='col-grid' id='cAns'></div><div class='col-grid' id='cQ'></div></div>" +
+        "<div class='cols-wrap'><div class='col-grid' id='cQ'></div><div class='col-grid' id='cAns'></div></div>" +
         "<div class='col-toolbar' id='colToolbar'></div>";
 
-      var cAns = document.getElementById("cAns");
       var cQ = document.getElementById("cQ");
+      var cAns = document.getElementById("cAns");
       var toolbar = document.getElementById("colToolbar");
 
       function placedCount(){
@@ -762,9 +762,42 @@
       }
 
       function renderColumns(){
-        cAns.innerHTML = "";
         cQ.innerHTML = "";
+        cAns.innerHTML = "";
         toolbar.innerHTML = "";
+
+        qItems.forEach(function(item, qIdx){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "c-item";
+          if(item.used){
+            btn.classList.add("empty-slot");
+            btn.disabled = true;
+            btn.textContent = item.qTxt;
+          }else{
+            btn.textContent = item.qTxt;
+            btn.style.background = item.bg;
+            btn.style.borderColor = item.border;
+            btn.draggable = (phase === "play");
+            if(selQIdx === qIdx) btn.classList.add("sel");
+            btn.onclick = function(){
+              if(phase !== "play") return;
+              selQIdx = (selQIdx === qIdx) ? null : qIdx;
+              renderColumns();
+            };
+            btn.addEventListener("dragstart", function(e){
+              if(phase !== "play"){ e.preventDefault(); return; }
+              draggedQIdx = qIdx;
+              selQIdx = qIdx;
+              if(e.dataTransfer){ e.dataTransfer.setData("text/plain", String(qIdx)); }
+            });
+            btn.addEventListener("dragend", function(){
+              draggedQIdx = null;
+              cAns.querySelectorAll(".c-item").forEach(function(k){ k.classList.remove("drag-over"); });
+            });
+          }
+          cQ.appendChild(btn);
+        });
 
         ansSlots.forEach(function(slot, slotIdx){
           var btn = document.createElement("button");
@@ -818,39 +851,6 @@
             }
           }
           cAns.appendChild(btn);
-        });
-
-        qItems.forEach(function(item, qIdx){
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "c-item";
-          if(item.used){
-            btn.classList.add("empty-slot");
-            btn.disabled = true;
-            btn.textContent = item.qTxt;
-          }else{
-            btn.textContent = item.qTxt;
-            btn.style.background = item.bg;
-            btn.style.borderColor = item.border;
-            btn.draggable = (phase === "play");
-            if(selQIdx === qIdx) btn.classList.add("sel");
-            btn.onclick = function(){
-              if(phase !== "play") return;
-              selQIdx = (selQIdx === qIdx) ? null : qIdx;
-              renderColumns();
-            };
-            btn.addEventListener("dragstart", function(e){
-              if(phase !== "play"){ e.preventDefault(); return; }
-              draggedQIdx = qIdx;
-              selQIdx = qIdx;
-              if(e.dataTransfer){ e.dataTransfer.setData("text/plain", String(qIdx)); }
-            });
-            btn.addEventListener("dragend", function(){
-              draggedQIdx = null;
-              cAns.querySelectorAll(".c-item").forEach(function(k){ k.classList.remove("drag-over"); });
-            });
-          }
-          cQ.appendChild(btn);
         });
 
         if(phase === "play" && historyStack.length > 0){
