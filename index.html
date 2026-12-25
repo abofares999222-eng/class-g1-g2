@@ -194,11 +194,19 @@
   .c-item[draggable="true"]{cursor:grab}
   .c-item.sel{transform:scale(1.04);box-shadow:0 0 0 3.5px #0f766e}
   .c-item.drag-over{box-shadow:0 0 0 4px #0284c7;background:#e0f2fe!important;transform:scale(1.02)}
-  .c-item.matched{cursor:default;border-width:3.5px}
-  .c-item.wrong-placed{box-shadow:0 0 0 3px rgba(220,38,38,.28)}
-  .c-item.sort-highlight{transform:translateY(-4px) scale(1.03);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
-  .c-item.empty-slot{background:rgba(255,255,255,.35)!important;border:2.5px dashed #94a3b8!important;color:transparent!important;pointer-events:none}
+  .c-item.matched{cursor:default;border-width:3.5px;background:#e2e8f0;border-color:#475569}
+  .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#166534!important}
+  .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important}
+  .c-item.used-q{opacity:.52;cursor:default;border-style:dashed}
   .col-hint{font-size:13px;font-weight:800;color:#475569;margin:-6px 0 10px}
+  .col-summary{
+    margin-top:14px;padding:14px;border-radius:16px;
+    background:#fff;border:2.5px solid #0f766e;text-align:center;
+  }
+  .col-summary-title{font-size:18px;font-weight:900;color:#0f766e;margin-bottom:8px}
+  .col-summary-list{display:grid;gap:6px;font-size:14px;font-weight:800;margin-bottom:12px}
+  .col-row-ok{color:#15803d;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:6px 10px}
+  .col-row-no{color:#b91c1c;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:6px 10px}
 
   .book-table{display:grid;grid-template-columns:1fr 1.25fr;max-width:680px;margin:10px auto;border:3px solid #1f2937;background:#fff;border-radius:12px;overflow:hidden}
   .book-cell-hdr{padding:10px 6px;font-weight:900;font-size:17px;border-bottom:3px solid #1f2937;text-align:center}
@@ -606,43 +614,61 @@
         var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
         if(!usedSums[sum]){
           usedSums[sum]=true;
-          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum), sum:sum});
+          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum)});
         }
       }
       var left=shuffle(pairs.map(function(p,i){return{id:i,txt:p.q};}));
       var right=shuffle(pairs.map(function(p,i){return{id:i,txt:p.a};}));
-      var selL=null, draggedL=null, placed=0;
+      var selL=null, draggedL=null, placed=0, revealed=false, colResults=[];
 
-      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل كل مسألة بناتجها:</div><div class='col-hint'>اسحب البطاقة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>";
-      var cL=document.getElementById("cL"), cR=document.getElementById("cR");
+      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل الأسئلة الأربعة بنواتجها ثم تظهر النتائج:</div><div class='col-hint'>اسحب المسألة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div><div id='colSummaryWrap'></div>";
+      var cL=document.getElementById("cL"), cR=document.getElementById("cR"), sumWrap=document.getElementById("colSummaryWrap");
+
+      function showResultsSummary(){
+        if(revealed) return;
+        revealed = true;
+        var okCount = 0;
+        var rowsHtml = colResults.map(function(item){
+          if(item.ok) okCount += 1;
+          item.srcBtn.classList.add(item.ok ? "res-ok" : "res-no");
+          item.targetBtn.classList.add(item.ok ? "res-ok" : "res-no");
+          item.targetBtn.textContent = item.qTxt + " = " + item.aTxt + (item.ok ? " ✓" : " ✗");
+          return "<div class='" + (item.ok ? "col-row-ok" : "col-row-no") + "'>" + item.qTxt + " = " + item.aTxt + (item.ok ? " — صحيح ✓" : " — غير مطابق ✗") + "</div>";
+        }).join("");
+
+        sumWrap.innerHTML = "<div class='col-summary'><div class='col-summary-title'>نتيجة الأسئلة الأربعة: " + ar(okCount) + " / " + ar(4) + "</div><div class='col-summary-list'>" + rowsHtml + "</div><button type='button' class='btn btn-go-next' id='colNextBtn'>متابعة</button></div>";
+
+        if(okCount > 0){ soundGood(); state.stars += okCount; setMsg("تم اعتماد " + ar(okCount) + " من ٤ إجابات صحيحة.", "ok"); }
+        else { soundBad(); state.lives = Math.max(1, state.lives - 1); setMsg("راجع النواتج الأربعة ثم حاول في الجولة التالية.", "no"); }
+        saveState();
+        renderTop();
+
+        document.getElementById("colNextBtn").onclick = function(){
+          if(state.qIdx >= TOTAL_Q) completeCurrentGame();
+          else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
+        };
+      }
 
       function matchPair(srcBtn, targetBtn){
-        if(!srcBtn || !targetBtn || targetBtn.classList.contains("matched") || srcBtn.disabled) return;
+        if(revealed || !srcBtn || !targetBtn || targetBtn.classList.contains("matched") || srcBtn.disabled) return;
         var ok = Number(srcBtn.dataset.id) === Number(targetBtn.dataset.id);
         targetBtn.classList.remove("drag-over");
         targetBtn.classList.add("matched");
-        targetBtn.style.borderColor = ok ? "#16a34a" : "#dc2626";
-        targetBtn.style.background = ok ? "#dcfce7" : "#fee2e2";
-        targetBtn.textContent = srcBtn.textContent + " = " + targetBtn.textContent + (ok ? " ✓" : " ✗");
+        targetBtn.disabled = true;
+        targetBtn.dataset.matchedLabel = srcBtn.textContent + " → " + targetBtn.textContent;
+        targetBtn.textContent = targetBtn.dataset.matchedLabel;
+
         srcBtn.classList.remove("sel");
-        srcBtn.classList.add("empty-slot");
+        srcBtn.classList.add("used-q");
         srcBtn.disabled = true;
         srcBtn.draggable = false;
         selL = null; draggedL = null;
         placed++;
-        if(!ok){
-          handleAnswer(false, targetBtn);
-        }else{
-          soundGood();
-          state.stars += 1;
-          saveState();
-          renderTop();
-        }
-        if(placed === 4 && state.lives > 0){
-          setTimeout(function(){
-            if(state.qIdx >= TOTAL_Q) completeCurrentGame();
-            else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
-          }, 700);
+        colResults.push({ok:ok, qTxt:srcBtn.textContent, aTxt:targetBtn.dataset.rawA, srcBtn:srcBtn, targetBtn:targetBtn});
+        setMsg("تم توصيل " + ar(placed) + " من ٤ — ستظهر النتائج بعد إتمام الأربعة", "");
+
+        if(placed === 4){
+          setTimeout(showResultsSummary, 350);
         }
       }
 
@@ -656,17 +682,18 @@
         d.style.background=COL_PALETTE[idx%8];
         d.style.borderColor=COL_BORDERS[idx%8];
         d.onclick=function(){
-          if(d.disabled) return;
+          if(d.disabled || revealed) return;
           cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});
           d.classList.add("sel");
           selL=d;
         };
         d.addEventListener("dragstart", function(e){
-          if(d.disabled){ e.preventDefault(); return; }
+          if(d.disabled || revealed){ e.preventDefault(); return; }
           draggedL = d;
           selL = d;
+          cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});
           d.classList.add("sel");
-          if(e.dataTransfer){ e.dataTransfer.setData("text/plain", d.dataset.id); e.dataTransfer.effectAllowed = "move"; }
+          if(e.dataTransfer){ e.dataTransfer.setData("text/plain", String(d.dataset.id)); e.dataTransfer.effectAllowed = "move"; }
         });
         d.addEventListener("dragend", function(){
           draggedL = null;
@@ -682,11 +709,12 @@
         d.className="c-item";
         d.textContent=it.txt;
         d.dataset.id=it.id;
+        d.dataset.rawA=it.txt;
         d.onclick=function(){
-          if(selL) matchPair(selL, d);
+          if(selL && !revealed) matchPair(selL, d);
         };
         d.addEventListener("dragover", function(e){
-          if(d.classList.contains("matched")) return;
+          if(d.classList.contains("matched") || revealed) return;
           e.preventDefault();
           d.classList.add("drag-over");
         });
@@ -697,7 +725,7 @@
           e.preventDefault();
           d.classList.remove("drag-over");
           var src = draggedL || selL;
-          if(src) matchPair(src, d);
+          if(src && !revealed) matchPair(src, d);
         });
         cR.appendChild(d);
       });
