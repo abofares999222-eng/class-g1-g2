@@ -613,18 +613,6 @@
         var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
         if(!usedSums[sum]){
           usedSums[sum]=true;
-          pairs.push({id:i,q:ar(x)+" + "+ar(y), a:ar(sum)});
-        }
-      }
-      var pairs=[];
-      usedSums={};
-      guard=0;
-      while(pairs.length<4 && guard<300){
-        guard++;
-        var p=genAddNoCarry();
-        var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
-        if(!usedSums[sum]){
-          usedSums[sum]=true;
           pairs.push({id:pairs.length, q:ar(x)+" + "+ar(y), a:ar(sum)});
         }
       }
