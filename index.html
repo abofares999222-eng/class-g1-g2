@@ -187,7 +187,7 @@
   .col-grid{display:flex;flex-direction:column;gap:10px;min-width:142px;flex:1;max-width:270px}
   .c-item{
     padding:12px;border-radius:14px;border:3px solid #cbd5e1;font-size:18px;font-weight:900;
-    cursor:pointer;background:#fff;min-height:56px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;background:#fff;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     font-family:inherit;color:#0f172a;transition:transform .45s ease,background .35s ease,box-shadow .35s ease,border-color .35s ease;
     user-select:none;-webkit-user-select:none;position:relative;
   }
@@ -204,6 +204,7 @@
   .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important;cursor:default}
   .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;cursor:default}
   .c-item.sort-highlight{transform:translateY(-4px) scale(1.04);box-shadow:0 0 0 5px rgba(15,118,110,.35)}
+  .sub-note{font-size:11px;font-weight:800;color:#475569}
   .rank-tag{
     position:absolute;top:6px;right:8px;
     background:#0f172a;color:#fff;font-size:11px;font-weight:900;
@@ -448,7 +449,7 @@
     return base;
   }
   var state = loadState();
-  var qToneStep = 0, lastTheme = -1, audioCtx = null;
+  var qToneStep = 0, lastTheme = -1, audioCtx = null, gameSession = 0;
 
   function saveState(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
   function applyModes(){
@@ -572,6 +573,8 @@
   }
 
   function renderGame(){
+    gameSession += 1;
+    var mySession = gameSession;
     var box = document.getElementById("game");
     var themeIdx = applyQuestionTheme();
     var g = state.curGame;
@@ -632,7 +635,7 @@
       box.innerHTML =
         "<div class='q-badge'>العمودان</div>" +
         "<div class='q-prompt'>وصّل مسائل هذه الجولة ثم شاهد التصحيح والفرز:</div>" +
-        "<div class='col-hint'>اسحب المسألة إلى ناتجها أو انقر عليها ثم على الناتج • يمكنك فك التوصيل قبل الفرز</div>" +
+        "<div class='col-hint'>اسحب المسألة أو انقر عليها ثم على الناتج • انقر على صف موصّل لفكّه أو تغيير ناتجه</div>" +
         "<div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>" +
         "<div class='col-toolbar' id='colToolbar'></div>";
 
@@ -644,7 +647,7 @@
         return leftSlots.filter(function(s){ return !!s.matched; }).length;
       }
 
-      function unmatchSlot(slotIdx){
+      function unmatchSlot(slotIdx, keepSelected){
         if(phase !== "play") return;
         var slot = leftSlots[slotIdx];
         if(!slot || !slot.matched) return;
@@ -652,7 +655,19 @@
         if(rightItems[rIdx]) rightItems[rIdx].used = false;
         slot.matched = null;
         historyStack = historyStack.filter(function(h){ return h !== slotIdx; });
-        setMsg("تم فك التوصيل — يمكنك تعديل الإجابة", "");
+        selRightIdx = keepSelected ? rIdx : null;
+        setMsg(keepSelected ? "اختر الناتج الجديد لتغيير الإجابة" : "تم فك التوصيل — يمكنك تعديل الإجابة", "");
+        renderColumns();
+      }
+
+      function clearAllMatches(){
+        if(phase !== "play") return;
+        leftSlots.forEach(function(s){ s.matched = null; });
+        rightItems.forEach(function(r){ r.used = false; });
+        historyStack = [];
+        selRightIdx = null;
+        draggedRightIdx = null;
+        setMsg("تمت إعادة ضبط التوصيلات الأربعة", "");
         renderColumns();
       }
 
@@ -660,7 +675,11 @@
         if(phase !== "play") return;
         var rItem = rightItems[rIdx];
         var slot = leftSlots[slotIdx];
-        if(!rItem || rItem.used || !slot || slot.matched) return;
+        if(!rItem || rItem.used || !slot) return;
+        if(slot.matched){
+          if(slot.matched.rightIdx === rIdx) return;
+          unmatchSlot(slotIdx, false);
+        }
         rItem.used = true;
         slot.matched = {
           rightIdx: rIdx,
@@ -675,7 +694,7 @@
 
         var done = placedCount();
         if(done < 4){
-          setMsg("تم الوضع (" + ar(done) + " / ٤) — انقر على صف موصّل لفكّه أو أكمل الباقي", "");
+          setMsg("تم الوضع (" + ar(done) + " / ٤) — انقر على صف موصّل لفكّه أو تغيير ناتجه", "");
           renderColumns();
         }else{
           phase = "grading";
@@ -685,6 +704,7 @@
       }
 
       function runSlowGradeAndSort(){
+        if(mySession !== gameSession) return;
         setMsg("⏳ انتهت الجولة! جاري تصحيح الإجابات...", "");
         var lCards = Array.prototype.slice.call(cL.querySelectorAll(".c-item"));
         var okCount = 0;
@@ -693,6 +713,7 @@
           var isOk = slot.matched && (slot.matched.qId === slot.id);
           if(isOk) okCount++;
           setTimeout(function(){
+            if(mySession !== gameSession) return;
             var el = lCards[i];
             if(!el) return;
             el.classList.add(isOk ? "res-ok" : "res-no", "sort-highlight");
@@ -701,6 +722,7 @@
         });
 
         setTimeout(function(){
+          if(mySession !== gameSession) return;
           phase = "sorting";
           setMsg("⏳ جاري فرز الإجابات بالتسلسل من الأعلى إلى الأسفل...", "");
           leftSlots.sort(function(a, b){
@@ -714,12 +736,14 @@
           var sortedCards = Array.prototype.slice.call(cL.querySelectorAll(".c-item"));
           sortedCards.forEach(function(el, idx){
             setTimeout(function(){
+              if(mySession !== gameSession) return;
               el.classList.add("sort-highlight");
               setTimeout(function(){ el.classList.remove("sort-highlight"); }, 450);
             }, idx * 650);
           });
 
           setTimeout(function(){
+            if(mySession !== gameSession) return;
             phase = "done";
             if(okCount > 0){
               soundGood();
@@ -756,9 +780,21 @@
               var mark = isOk ? "✓ " : "✗ ";
               btn.innerHTML = "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span><span>" + mark + slot.aTxt + " = " + slot.matched.qTxt + "</span>";
             }else{
-              btn.textContent = slot.aTxt + " = " + slot.matched.qTxt;
-              btn.title = "انقر لفك التوصيل";
-              btn.onclick = function(){ unmatchSlot(slotIdx); };
+              btn.innerHTML = "<span>" + slot.aTxt + " = " + slot.matched.qTxt + "</span><span class='sub-note'>انقر لفك أو تغيير الناتج</span>";
+              btn.onclick = function(){ unmatchSlot(slotIdx, true); };
+              btn.addEventListener("dragover", function(e){
+                e.preventDefault();
+                btn.classList.add("drag-over");
+              });
+              btn.addEventListener("dragleave", function(){
+                btn.classList.remove("drag-over");
+              });
+              btn.addEventListener("drop", function(e){
+                e.preventDefault();
+                btn.classList.remove("drag-over");
+                var rIdx = draggedRightIdx !== null ? draggedRightIdx : selRightIdx;
+                if(rIdx !== null) connectPair(rIdx, slotIdx);
+              });
             }
           }else{
             btn.textContent = slot.aTxt;
@@ -824,9 +860,16 @@
           undoBtn.textContent = "↩️ فك آخر توصيل";
           undoBtn.onclick = function(){
             var lastSlotIdx = historyStack.pop();
-            if(lastSlotIdx !== undefined) unmatchSlot(lastSlotIdx);
+            if(lastSlotIdx !== undefined) unmatchSlot(lastSlotIdx, false);
           };
           toolbar.appendChild(undoBtn);
+
+          var resetColBtn = document.createElement("button");
+          resetColBtn.type = "button";
+          resetColBtn.className = "btn";
+          resetColBtn.textContent = "🔄 تصفير التوصيلات";
+          resetColBtn.onclick = clearAllMatches;
+          toolbar.appendChild(resetColBtn);
         }
 
         if(phase === "done"){
