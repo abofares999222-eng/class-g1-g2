@@ -188,24 +188,29 @@
   .c-item{
     padding:12px;border-radius:14px;border:3px solid #cbd5e1;font-size:18px;font-weight:900;
     cursor:pointer;background:#fff;min-height:56px;display:flex;align-items:center;justify-content:center;
-    font-family:inherit;color:#0f172a;transition:transform .32s ease,background .25s ease,box-shadow .25s ease,border-color .25s ease;
+    font-family:inherit;color:#0f172a;transition:transform .45s ease,background .35s ease,box-shadow .35s ease,border-color .35s ease;
     user-select:none;-webkit-user-select:none;position:relative;
   }
   .c-item[draggable="true"]{cursor:grab}
   .c-item.sel{transform:scale(1.04);box-shadow:0 0 0 3.5px #0f766e}
   .c-item.drag-over{box-shadow:0 0 0 4px #0284c7;background:#e0f2fe!important;transform:scale(1.02)}
-  .c-item.matched{cursor:default;border-width:3px;background:#f1f5f9;border-color:#64748b;color:#334155}
-  .c-item.used-q{opacity:.42;cursor:default;border-style:dashed}
-  .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important;opacity:1!important;border-style:solid!important}
-  .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;opacity:1!important;border-style:solid!important}
-  .c-item.sort-highlight{transform:translateY(-3px) scale(1.03);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
+  .c-item.matched{cursor:pointer;border-width:3px}
+  .c-item.empty-slot{
+    background:rgba(220,252,231,.45)!important;
+    border:2.5px dashed #86efac!important;
+    color:transparent!important;
+    cursor:default;
+  }
+  .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important;cursor:default}
+  .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;cursor:default}
+  .c-item.sort-highlight{transform:translateY(-4px) scale(1.04);box-shadow:0 0 0 5px rgba(15,118,110,.35)}
   .rank-tag{
     position:absolute;top:6px;right:8px;
     background:#0f172a;color:#fff;font-size:11px;font-weight:900;
     padding:1px 7px;border-radius:999px;line-height:1.4;
   }
   .col-hint{font-size:13px;font-weight:800;color:#475569;margin:-6px 0 10px}
-  .col-next-inline{display:flex;justify-content:center;margin-top:14px}
+  .col-toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 
   .book-table{display:grid;grid-template-columns:1fr 1.25fr;max-width:680px;margin:10px auto;border:3px solid #1f2937;background:#fff;border-radius:12px;overflow:hidden}
   .book-cell-hdr{padding:10px 6px;font-weight:900;font-size:17px;border-bottom:3px solid #1f2937;text-align:center}
@@ -390,8 +395,8 @@
     {id:"col",  name:"العمودان"},
     {id:"tens", name:"الآحاد والعشرات"}
   ];
-  var COL_PALETTE = ["#e0f2fe","#dcfce7","#fef3c7","#fce7f3","#ede9fe","#ffedd5","#e0e7ff","#cffafe"];
-  var COL_BORDERS = ["#0284c7","#16a34a","#d97706","#db2777","#7c3aed","#ea580c","#4f46e5","#0891b2"];
+  var COL_PALETTE = ["#fef3c7","#fce7f3","#e0f2fe","#dcfce7","#ede9fe","#ffedd5","#e0e7ff","#cffafe"];
+  var COL_BORDERS = ["#d97706","#db2777","#0284c7","#16a34a","#7c3aed","#ea580c","#4f46e5","#0891b2"];
   var ONES_WORDS = ["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة"];
   var TENS_WORDS = ["","عشرة","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
   var TEENS_WORDS = {11:"أحد عشر",12:"اثنا عشر",13:"ثلاثة عشر",14:"أربعة عشر",15:"خمسة عشر",16:"ستة عشر",17:"سبعة عشر",18:"ثمانية عشر",19:"تسعة عشر"};
@@ -616,156 +621,228 @@
           pairs.push({id:pairs.length, q:ar(x)+" + "+ar(y), a:ar(sum)});
         }
       }
-      var left=shuffle(pairs.map(function(p){return{id:p.id,txt:p.q};}));
-      var right=shuffle(pairs.map(function(p){return{id:p.id,txt:p.a};}));
-      var selL=null, draggedL=null, placed=0, revealed=false, colResults=[];
+      var leftSlots = shuffle(pairs.map(function(p){
+        return {id:p.id, aTxt:p.a, matched:null};
+      }));
+      var rightItems = shuffle(pairs.map(function(p,idx){
+        return {id:p.id, qTxt:p.q, bg:COL_PALETTE[idx%8], border:COL_BORDERS[idx%8], used:false};
+      }));
+      var selRightIdx = null, draggedRightIdx = null, historyStack = [], phase = "play";
 
-      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل الأزواج الأربعة ثم يُفرز الناتج بالترتيب:</div><div class='col-hint'>اسحب المسألة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div><div class='col-next-inline' id='colNextWrap'></div>";
-      var cL=document.getElementById("cL"), cR=document.getElementById("cR"), nextWrap=document.getElementById("colNextWrap");
+      box.innerHTML =
+        "<div class='q-badge'>العمودان</div>" +
+        "<div class='q-prompt'>وصّل مسائل هذه الجولة ثم شاهد التصحيح والفرز:</div>" +
+        "<div class='col-hint'>اسحب المسألة إلى ناتجها أو انقر عليها ثم على الناتج • يمكنك فك التوصيل قبل الفرز</div>" +
+        "<div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div>" +
+        "<div class='col-toolbar' id='colToolbar'></div>";
 
-      function sortAndRevealPairs(){
-        if(revealed) return;
-        revealed = true;
+      var cL = document.getElementById("cL");
+      var cR = document.getElementById("cR");
+      var toolbar = document.getElementById("colToolbar");
+
+      function placedCount(){
+        return leftSlots.filter(function(s){ return !!s.matched; }).length;
+      }
+
+      function unmatchSlot(slotIdx){
+        if(phase !== "play") return;
+        var slot = leftSlots[slotIdx];
+        if(!slot || !slot.matched) return;
+        var rIdx = slot.matched.rightIdx;
+        if(rightItems[rIdx]) rightItems[rIdx].used = false;
+        slot.matched = null;
+        historyStack = historyStack.filter(function(h){ return h !== slotIdx; });
+        setMsg("تم فك التوصيل — يمكنك تعديل الإجابة", "");
+        renderColumns();
+      }
+
+      function connectPair(rIdx, slotIdx){
+        if(phase !== "play") return;
+        var rItem = rightItems[rIdx];
+        var slot = leftSlots[slotIdx];
+        if(!rItem || rItem.used || !slot || slot.matched) return;
+        rItem.used = true;
+        slot.matched = {
+          rightIdx: rIdx,
+          qId: rItem.id,
+          qTxt: rItem.qTxt,
+          bg: rItem.bg,
+          border: rItem.border
+        };
+        historyStack.push(slotIdx);
+        selRightIdx = null;
+        draggedRightIdx = null;
+
+        var done = placedCount();
+        if(done < 4){
+          setMsg("تم الوضع (" + ar(done) + " / ٤) — انقر على صف موصّل لفكّه أو أكمل الباقي", "");
+          renderColumns();
+        }else{
+          phase = "grading";
+          renderColumns();
+          runSlowGradeAndSort();
+        }
+      }
+
+      function runSlowGradeAndSort(){
+        setMsg("⏳ انتهت الجولة! جاري تصحيح الإجابات...", "");
+        var lCards = Array.prototype.slice.call(cL.querySelectorAll(".c-item"));
         var okCount = 0;
 
-        var ordered = colResults.slice().sort(function(a,b){
-          if(a.ok === b.ok) return a.id - b.id;
-          return a.ok ? -1 : 1;
+        leftSlots.forEach(function(slot, i){
+          var isOk = slot.matched && (slot.matched.qId === slot.id);
+          if(isOk) okCount++;
+          setTimeout(function(){
+            var el = lCards[i];
+            if(!el) return;
+            el.classList.add(isOk ? "res-ok" : "res-no", "sort-highlight");
+            setTimeout(function(){ el.classList.remove("sort-highlight"); }, 450);
+          }, (i + 1) * 550);
         });
 
-        cL.innerHTML = "";
-        cR.innerHTML = "";
+        setTimeout(function(){
+          phase = "sorting";
+          setMsg("⏳ جاري فرز الإجابات بالتسلسل من الأعلى إلى الأسفل...", "");
+          leftSlots.sort(function(a, b){
+            var aOk = a.matched && (a.matched.qId === a.id) ? 0 : 1;
+            var bOk = b.matched && (b.matched.qId === b.id) ? 0 : 1;
+            if(aOk !== bOk) return aOk - bOk;
+            return a.id - b.id;
+          });
+          renderColumns();
 
-        ordered.forEach(function(item, idx){
-          if(item.ok) okCount += 1;
-          var expectedA = pairs[item.id] ? pairs[item.id].a : item.aTxt;
-
-          var lCard = document.createElement("div");
-          lCard.className = "c-item " + (item.ok ? "res-ok" : "res-no");
-          lCard.innerHTML = "<span class='rank-tag'>" + ar(idx + 1) + "</span><span>" + item.qTxt + "</span>";
-          cL.appendChild(lCard);
-
-          var rCard = document.createElement("div");
-          rCard.className = "c-item " + (item.ok ? "res-ok" : "res-no");
-          rCard.textContent = item.ok
-            ? (item.aTxt + " ✓")
-            : (item.aTxt + " ✗ ← " + expectedA);
-          cR.appendChild(rCard);
+          var sortedCards = Array.prototype.slice.call(cL.querySelectorAll(".c-item"));
+          sortedCards.forEach(function(el, idx){
+            setTimeout(function(){
+              el.classList.add("sort-highlight");
+              setTimeout(function(){ el.classList.remove("sort-highlight"); }, 450);
+            }, idx * 650);
+          });
 
           setTimeout(function(){
-            lCard.classList.add("sort-highlight");
-            rCard.classList.add("sort-highlight");
-            setTimeout(function(){
-              lCard.classList.remove("sort-highlight");
-              rCard.classList.remove("sort-highlight");
-            }, 340);
-          }, idx * 140);
-        });
-
-        if(okCount > 0){
-          soundGood();
-          state.stars += okCount;
-          setMsg("فرز الأزواج الأربعة: " + ar(okCount) + " / ٤ صحيح", "ok");
-        }else{
-          soundBad();
-          state.lives = Math.max(1, state.lives - 1);
-          setMsg("فرز الأزواج الأربعة: راجع النواتج الصحيحة المظللة", "no");
-        }
-        saveState();
-        renderTop();
-
-        nextWrap.innerHTML = "<button type='button' class='btn btn-go-next' id='colNextBtn'>متابعة</button>";
-        document.getElementById("colNextBtn").onclick = function(){
-          if(state.qIdx >= TOTAL_Q) completeCurrentGame();
-          else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
-        };
+            phase = "done";
+            if(okCount > 0){
+              soundGood();
+              state.stars += okCount;
+              setMsg("النتيجة: " + ar(okCount) + " صحيحة من ٤ — راجع الأخطاء إن وُجدت", "ok");
+            }else{
+              soundBad();
+              state.lives = Math.max(1, state.lives - 1);
+              setMsg("النتيجة: ٠ صحيحة من ٤ — راجع النواتج المظللة", "no");
+            }
+            saveState();
+            renderTop();
+            renderColumns();
+          }, leftSlots.length * 650 + 350);
+        }, leftSlots.length * 550 + 500);
       }
 
-      function matchPair(srcBtn, targetBtn){
-        if(revealed || !srcBtn || !targetBtn || targetBtn.classList.contains("matched") || srcBtn.disabled) return;
-        var srcId = Number(srcBtn.dataset.id);
-        var ok = srcId === Number(targetBtn.dataset.id);
-        targetBtn.classList.remove("drag-over");
-        targetBtn.classList.add("matched");
-        targetBtn.disabled = true;
-        targetBtn.textContent = srcBtn.textContent + " → " + targetBtn.dataset.rawA;
+      function renderColumns(){
+        cL.innerHTML = "";
+        cR.innerHTML = "";
+        toolbar.innerHTML = "";
 
-        srcBtn.classList.remove("sel");
-        srcBtn.classList.add("used-q");
-        srcBtn.disabled = true;
-        srcBtn.draggable = false;
-        selL = null; draggedL = null;
-        placed++;
-        colResults.push({
-          id: srcId,
-          ok: ok,
-          qTxt: srcBtn.textContent,
-          aTxt: targetBtn.dataset.rawA
+        leftSlots.forEach(function(slot, slotIdx){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "c-item";
+          if(slot.matched){
+            btn.classList.add("matched");
+            btn.style.background = slot.matched.bg;
+            btn.style.borderColor = slot.matched.border;
+            var isOk = slot.matched.qId === slot.id;
+            if(phase === "grading" || phase === "sorting" || phase === "done"){
+              btn.classList.add(isOk ? "res-ok" : "res-no");
+              var mark = isOk ? "✓ " : "✗ ";
+              btn.innerHTML = "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span><span>" + mark + slot.aTxt + " = " + slot.matched.qTxt + "</span>";
+            }else{
+              btn.textContent = slot.aTxt + " = " + slot.matched.qTxt;
+              btn.title = "انقر لفك التوصيل";
+              btn.onclick = function(){ unmatchSlot(slotIdx); };
+            }
+          }else{
+            btn.textContent = slot.aTxt;
+            if(phase === "play"){
+              btn.onclick = function(){
+                if(selRightIdx !== null) connectPair(selRightIdx, slotIdx);
+              };
+              btn.addEventListener("dragover", function(e){
+                e.preventDefault();
+                btn.classList.add("drag-over");
+              });
+              btn.addEventListener("dragleave", function(){
+                btn.classList.remove("drag-over");
+              });
+              btn.addEventListener("drop", function(e){
+                e.preventDefault();
+                btn.classList.remove("drag-over");
+                var rIdx = draggedRightIdx !== null ? draggedRightIdx : selRightIdx;
+                if(rIdx !== null) connectPair(rIdx, slotIdx);
+              });
+            }
+          }
+          cL.appendChild(btn);
         });
-        setMsg("تم توصيل " + ar(placed) + " من ٤ — الفرز بعد اكتمال الأربعة", "");
 
-        if(placed === 4){
-          setTimeout(sortAndRevealPairs, 380);
+        rightItems.forEach(function(item, rIdx){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "c-item";
+          if(item.used){
+            btn.classList.add("empty-slot");
+            btn.disabled = true;
+            btn.textContent = item.qTxt;
+          }else{
+            btn.textContent = item.qTxt;
+            btn.style.background = item.bg;
+            btn.style.borderColor = item.border;
+            btn.draggable = (phase === "play");
+            if(selRightIdx === rIdx) btn.classList.add("sel");
+            btn.onclick = function(){
+              if(phase !== "play") return;
+              selRightIdx = (selRightIdx === rIdx) ? null : rIdx;
+              renderColumns();
+            };
+            btn.addEventListener("dragstart", function(e){
+              if(phase !== "play"){ e.preventDefault(); return; }
+              draggedRightIdx = rIdx;
+              selRightIdx = rIdx;
+              if(e.dataTransfer){ e.dataTransfer.setData("text/plain", String(rIdx)); }
+            });
+            btn.addEventListener("dragend", function(){
+              draggedRightIdx = null;
+              cL.querySelectorAll(".c-item").forEach(function(k){ k.classList.remove("drag-over"); });
+            });
+          }
+          cR.appendChild(btn);
+        });
+
+        if(phase === "play" && historyStack.length > 0){
+          var undoBtn = document.createElement("button");
+          undoBtn.type = "button";
+          undoBtn.className = "btn";
+          undoBtn.textContent = "↩️ فك آخر توصيل";
+          undoBtn.onclick = function(){
+            var lastSlotIdx = historyStack.pop();
+            if(lastSlotIdx !== undefined) unmatchSlot(lastSlotIdx);
+          };
+          toolbar.appendChild(undoBtn);
+        }
+
+        if(phase === "done"){
+          var nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "btn btn-go-next";
+          nextBtn.textContent = "➡️ الانتقال إلى الجولة التالية";
+          nextBtn.onclick = function(){
+            if(state.qIdx >= TOTAL_Q) completeCurrentGame();
+            else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
+          };
+          toolbar.appendChild(nextBtn);
         }
       }
 
-      left.forEach(function(it,idx){
-        var d=document.createElement("button");
-        d.type="button";
-        d.className="c-item";
-        d.textContent=it.txt;
-        d.dataset.id=it.id;
-        d.draggable=true;
-        d.style.background=COL_PALETTE[idx%8];
-        d.style.borderColor=COL_BORDERS[idx%8];
-        d.onclick=function(){
-          if(d.disabled || revealed) return;
-          cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});
-          d.classList.add("sel");
-          selL=d;
-        };
-        d.addEventListener("dragstart", function(e){
-          if(d.disabled || revealed){ e.preventDefault(); return; }
-          draggedL = d;
-          selL = d;
-          cL.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("sel");});
-          d.classList.add("sel");
-          if(e.dataTransfer){ e.dataTransfer.setData("text/plain", String(d.dataset.id)); e.dataTransfer.effectAllowed = "move"; }
-        });
-        d.addEventListener("dragend", function(){
-          draggedL = null;
-          cR.querySelectorAll(".c-item").forEach(function(k){k.classList.remove("drag-over");});
-          if(!d.disabled) d.classList.remove("sel");
-        });
-        cL.appendChild(d);
-      });
-
-      right.forEach(function(it){
-        var d=document.createElement("button");
-        d.type="button";
-        d.className="c-item";
-        d.textContent=it.txt;
-        d.dataset.id=it.id;
-        d.dataset.rawA=it.txt;
-        d.onclick=function(){
-          if(selL && !revealed) matchPair(selL, d);
-        };
-        d.addEventListener("dragover", function(e){
-          if(d.classList.contains("matched") || revealed) return;
-          e.preventDefault();
-          d.classList.add("drag-over");
-        });
-        d.addEventListener("dragleave", function(){
-          d.classList.remove("drag-over");
-        });
-        d.addEventListener("drop", function(e){
-          e.preventDefault();
-          d.classList.remove("drag-over");
-          var src = draggedL || selL;
-          if(src && !revealed) matchPair(src, d);
-        });
-        cR.appendChild(d);
-      });
+      renderColumns();
     }else if(g==="tens"){
       var target=rand(11,99),tTarget=Math.floor(target/10),oTarget=target%10,tCur=0,oCur=0;
       box.innerHTML="<div class='q-badge'>الآحاد والعشرات</div><div class='word-chip chip-"+themeIdx+"'>أقرأ: "+numToArabicWords(target)+" — أكتب: "+ar(target)+"</div><div class='q-prompt'>مثّل العدد على الجدول ثم اضغط «تحقق»</div><div class='book-table'><div class='book-cell-hdr ones-hdr'>آحاد (<span id='oLbl'>٠</span>)</div><div class='book-cell-hdr tens-hdr'>عَشَرات (<span id='tLbl'>٠</span>)</div><div class='book-cell-body ones-body'><span class='zone-tag ones-tag'>مكعبات الآحاد</span><div class='cubes-wrap' id='cubesBox'></div></div><div class='book-cell-body tens-body'><span class='zone-tag tens-tag'>أعمدة العشرات</span><div class='rods-wrap' id='rodsBox'></div></div></div><div class='lab-grid'><div class='lab-col'><button class='btn' style='background:#15803d;color:#fff' id='oPlus' type='button'>+ آحاد</button><button class='btn' id='oMinus' type='button'>− آحاد</button></div><div class='lab-col'><button class='btn btn-gold' id='tPlus' type='button'>+ عشرة</button><button class='btn' id='tMinus' type='button'>− عشرة</button></div><div class='lab-check-row'><button class='btn btn-main' id='chkTens' type='button'>✓ تحقق</button></div></div>";
