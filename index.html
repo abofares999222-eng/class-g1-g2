@@ -188,25 +188,24 @@
   .c-item{
     padding:12px;border-radius:14px;border:3px solid #cbd5e1;font-size:18px;font-weight:900;
     cursor:pointer;background:#fff;min-height:56px;display:flex;align-items:center;justify-content:center;
-    font-family:inherit;color:#0f172a;transition:transform .25s ease,background .25s ease,box-shadow .2s ease;
-    user-select:none;-webkit-user-select:none;
+    font-family:inherit;color:#0f172a;transition:transform .32s ease,background .25s ease,box-shadow .25s ease,border-color .25s ease;
+    user-select:none;-webkit-user-select:none;position:relative;
   }
   .c-item[draggable="true"]{cursor:grab}
   .c-item.sel{transform:scale(1.04);box-shadow:0 0 0 3.5px #0f766e}
   .c-item.drag-over{box-shadow:0 0 0 4px #0284c7;background:#e0f2fe!important;transform:scale(1.02)}
-  .c-item.matched{cursor:default;border-width:3.5px;background:#e2e8f0;border-color:#475569}
-  .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#166534!important}
-  .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important}
-  .c-item.used-q{opacity:.52;cursor:default;border-style:dashed}
-  .col-hint{font-size:13px;font-weight:800;color:#475569;margin:-6px 0 10px}
-  .col-summary{
-    margin-top:14px;padding:14px;border-radius:16px;
-    background:#fff;border:2.5px solid #0f766e;text-align:center;
+  .c-item.matched{cursor:default;border-width:3px;background:#f1f5f9;border-color:#64748b;color:#334155}
+  .c-item.used-q{opacity:.42;cursor:default;border-style:dashed}
+  .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important;opacity:1!important;border-style:solid!important}
+  .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;opacity:1!important;border-style:solid!important}
+  .c-item.sort-highlight{transform:translateY(-3px) scale(1.03);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
+  .rank-tag{
+    position:absolute;top:6px;right:8px;
+    background:#0f172a;color:#fff;font-size:11px;font-weight:900;
+    padding:1px 7px;border-radius:999px;line-height:1.4;
   }
-  .col-summary-title{font-size:18px;font-weight:900;color:#0f766e;margin-bottom:8px}
-  .col-summary-list{display:grid;gap:6px;font-size:14px;font-weight:800;margin-bottom:12px}
-  .col-row-ok{color:#15803d;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:6px 10px}
-  .col-row-no{color:#b91c1c;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:6px 10px}
+  .col-hint{font-size:13px;font-weight:800;color:#475569;margin:-6px 0 10px}
+  .col-next-inline{display:flex;justify-content:center;margin-top:14px}
 
   .book-table{display:grid;grid-template-columns:1fr 1.25fr;max-width:680px;margin:10px auto;border:3px solid #1f2937;background:#fff;border-radius:12px;overflow:hidden}
   .book-cell-hdr{padding:10px 6px;font-weight:900;font-size:17px;border-bottom:3px solid #1f2937;text-align:center}
@@ -614,35 +613,80 @@
         var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
         if(!usedSums[sum]){
           usedSums[sum]=true;
-          pairs.push({q:ar(x)+" + "+ar(y), a:ar(sum)});
+          pairs.push({id:i,q:ar(x)+" + "+ar(y), a:ar(sum)});
         }
       }
-      var left=shuffle(pairs.map(function(p,i){return{id:i,txt:p.q};}));
-      var right=shuffle(pairs.map(function(p,i){return{id:i,txt:p.a};}));
+      var pairs=[];
+      usedSums={};
+      guard=0;
+      while(pairs.length<4 && guard<300){
+        guard++;
+        var p=genAddNoCarry();
+        var x=(p.a%10)||1, y=(p.b%10)||1, sum=x+y;
+        if(!usedSums[sum]){
+          usedSums[sum]=true;
+          pairs.push({id:pairs.length, q:ar(x)+" + "+ar(y), a:ar(sum)});
+        }
+      }
+      var left=shuffle(pairs.map(function(p){return{id:p.id,txt:p.q};}));
+      var right=shuffle(pairs.map(function(p){return{id:p.id,txt:p.a};}));
       var selL=null, draggedL=null, placed=0, revealed=false, colResults=[];
 
-      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل الأسئلة الأربعة بنواتجها ثم تظهر النتائج:</div><div class='col-hint'>اسحب المسألة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div><div id='colSummaryWrap'></div>";
-      var cL=document.getElementById("cL"), cR=document.getElementById("cR"), sumWrap=document.getElementById("colSummaryWrap");
+      box.innerHTML="<div class='q-badge'>العمودان</div><div class='q-prompt'>وصّل الأزواج الأربعة ثم يُفرز الناتج بالترتيب:</div><div class='col-hint'>اسحب المسألة إلى ناتجها، أو انقر عليها ثم انقر على الناتج</div><div class='cols-wrap'><div class='col-grid' id='cL'></div><div class='col-grid' id='cR'></div></div><div class='col-next-inline' id='colNextWrap'></div>";
+      var cL=document.getElementById("cL"), cR=document.getElementById("cR"), nextWrap=document.getElementById("colNextWrap");
 
-      function showResultsSummary(){
+      function sortAndRevealPairs(){
         if(revealed) return;
         revealed = true;
         var okCount = 0;
-        var rowsHtml = colResults.map(function(item){
+
+        var ordered = colResults.slice().sort(function(a,b){
+          if(a.ok === b.ok) return a.id - b.id;
+          return a.ok ? -1 : 1;
+        });
+
+        cL.innerHTML = "";
+        cR.innerHTML = "";
+
+        ordered.forEach(function(item, idx){
           if(item.ok) okCount += 1;
-          item.srcBtn.classList.add(item.ok ? "res-ok" : "res-no");
-          item.targetBtn.classList.add(item.ok ? "res-ok" : "res-no");
-          item.targetBtn.textContent = item.qTxt + " = " + item.aTxt + (item.ok ? " ✓" : " ✗");
-          return "<div class='" + (item.ok ? "col-row-ok" : "col-row-no") + "'>" + item.qTxt + " = " + item.aTxt + (item.ok ? " — صحيح ✓" : " — غير مطابق ✗") + "</div>";
-        }).join("");
+          var expectedA = pairs[item.id] ? pairs[item.id].a : item.aTxt;
 
-        sumWrap.innerHTML = "<div class='col-summary'><div class='col-summary-title'>نتيجة الأسئلة الأربعة: " + ar(okCount) + " / " + ar(4) + "</div><div class='col-summary-list'>" + rowsHtml + "</div><button type='button' class='btn btn-go-next' id='colNextBtn'>متابعة</button></div>";
+          var lCard = document.createElement("div");
+          lCard.className = "c-item " + (item.ok ? "res-ok" : "res-no");
+          lCard.innerHTML = "<span class='rank-tag'>" + ar(idx + 1) + "</span><span>" + item.qTxt + "</span>";
+          cL.appendChild(lCard);
 
-        if(okCount > 0){ soundGood(); state.stars += okCount; setMsg("تم اعتماد " + ar(okCount) + " من ٤ إجابات صحيحة.", "ok"); }
-        else { soundBad(); state.lives = Math.max(1, state.lives - 1); setMsg("راجع النواتج الأربعة ثم حاول في الجولة التالية.", "no"); }
+          var rCard = document.createElement("div");
+          rCard.className = "c-item " + (item.ok ? "res-ok" : "res-no");
+          rCard.textContent = item.ok
+            ? (item.aTxt + " ✓")
+            : (item.aTxt + " ✗ ← " + expectedA);
+          cR.appendChild(rCard);
+
+          setTimeout(function(){
+            lCard.classList.add("sort-highlight");
+            rCard.classList.add("sort-highlight");
+            setTimeout(function(){
+              lCard.classList.remove("sort-highlight");
+              rCard.classList.remove("sort-highlight");
+            }, 340);
+          }, idx * 140);
+        });
+
+        if(okCount > 0){
+          soundGood();
+          state.stars += okCount;
+          setMsg("فرز الأزواج الأربعة: " + ar(okCount) + " / ٤ صحيح", "ok");
+        }else{
+          soundBad();
+          state.lives = Math.max(1, state.lives - 1);
+          setMsg("فرز الأزواج الأربعة: راجع النواتج الصحيحة المظللة", "no");
+        }
         saveState();
         renderTop();
 
+        nextWrap.innerHTML = "<button type='button' class='btn btn-go-next' id='colNextBtn'>متابعة</button>";
         document.getElementById("colNextBtn").onclick = function(){
           if(state.qIdx >= TOTAL_Q) completeCurrentGame();
           else { state.qIdx++; setMsg("",""); saveState(); renderTop(); renderGame(); }
@@ -651,12 +695,12 @@
 
       function matchPair(srcBtn, targetBtn){
         if(revealed || !srcBtn || !targetBtn || targetBtn.classList.contains("matched") || srcBtn.disabled) return;
-        var ok = Number(srcBtn.dataset.id) === Number(targetBtn.dataset.id);
+        var srcId = Number(srcBtn.dataset.id);
+        var ok = srcId === Number(targetBtn.dataset.id);
         targetBtn.classList.remove("drag-over");
         targetBtn.classList.add("matched");
         targetBtn.disabled = true;
-        targetBtn.dataset.matchedLabel = srcBtn.textContent + " → " + targetBtn.textContent;
-        targetBtn.textContent = targetBtn.dataset.matchedLabel;
+        targetBtn.textContent = srcBtn.textContent + " → " + targetBtn.dataset.rawA;
 
         srcBtn.classList.remove("sel");
         srcBtn.classList.add("used-q");
@@ -664,11 +708,16 @@
         srcBtn.draggable = false;
         selL = null; draggedL = null;
         placed++;
-        colResults.push({ok:ok, qTxt:srcBtn.textContent, aTxt:targetBtn.dataset.rawA, srcBtn:srcBtn, targetBtn:targetBtn});
-        setMsg("تم توصيل " + ar(placed) + " من ٤ — ستظهر النتائج بعد إتمام الأربعة", "");
+        colResults.push({
+          id: srcId,
+          ok: ok,
+          qTxt: srcBtn.textContent,
+          aTxt: targetBtn.dataset.rawA
+        });
+        setMsg("تم توصيل " + ar(placed) + " من ٤ — الفرز بعد اكتمال الأربعة", "");
 
         if(placed === 4){
-          setTimeout(showResultsSummary, 350);
+          setTimeout(sortAndRevealPairs, 380);
         }
       }
 
