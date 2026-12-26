@@ -204,6 +204,13 @@
   .c-item.res-ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important;cursor:default;padding-top:22px}
   .c-item.res-no{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;cursor:default;padding-top:22px}
   .c-item.sort-highlight{transform:translateY(-4px) scale(1.04);box-shadow:0 0 0 5px rgba(15,118,110,.35)}
+  .eq-row{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;
+  }
+  .eq-ans{font-weight:900;text-decoration:underline;text-underline-offset:3px}
+  .eq-mark{font-weight:900}
+  .eq-q{font-weight:900}
   .sub-note{font-size:11px;font-weight:800;color:#475569}
   .rank-tag{
     position:absolute;top:5px;right:8px;
@@ -810,10 +817,21 @@
             var isOk = slot.matched.qId === slot.id;
             if(phase === "grading" || phase === "sorting" || phase === "done"){
               btn.classList.add(isOk ? "res-ok" : "res-no");
-              var mark = isOk ? "✓ " : "✗ ";
-              btn.innerHTML = "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span><span dir='ltr' style='display:inline-block'>" + mark + slot.matched.qTxt + " = " + slot.aTxt + "</span>";
+              var mark = isOk ? "✓" : "✗";
+              btn.innerHTML =
+                "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span>" +
+                "<div class='eq-row'>" +
+                  "<span class='eq-ans'>" + slot.aTxt + " =</span>" +
+                  "<span class='eq-mark'>" + mark + "</span>" +
+                  "<span class='eq-q'>" + slot.matched.qTxt + "</span>" +
+                "</div>";
             }else{
-              btn.innerHTML = "<span dir='ltr' style='display:inline-block'>" + slot.matched.qTxt + " = " + slot.aTxt + "</span><span class='sub-note'>انقر لفك أو تغيير الناتج</span>";
+              btn.innerHTML =
+                "<div class='eq-row'>" +
+                  "<span class='eq-ans'>" + slot.aTxt + " =</span>" +
+                  "<span class='eq-q'>" + slot.matched.qTxt + "</span>" +
+                "</div>" +
+                "<span class='sub-note'>انقر لفك أو تغيير الناتج</span>";
               btn.onclick = function(){ unmatchSlot(slotIdx, true); };
               btn.addEventListener("dragover", function(e){
                 e.preventDefault();
