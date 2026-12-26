@@ -203,6 +203,41 @@
     50%{transform:translateY(-8px) scale(1.13)}
   }
 
+  .money-target{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#fef9c3;border:2.5px solid #ca8a04;color:#713f12;
+    padding:6px 18px;border-radius:999px;font-size:24px;font-weight:900;
+    margin:4px auto 12px;
+  }
+  .money-tray{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+    max-width:680px;margin:8px auto 14px;
+  }
+  .money-btn{
+    border:none;background:transparent;padding:0;cursor:pointer;
+    border-radius:14px;transition:transform .16s ease,filter .16s ease;
+    font-family:inherit;
+  }
+  .money-btn:active{transform:scale(.95)}
+  .money-btn svg{display:block;filter:drop-shadow(0 4px 8px rgba(15,23,42,.14))}
+  .money-wallet{
+    max-width:680px;margin:0 auto;background:#fff;border:2.5px dashed #0f766e;
+    border-radius:16px;padding:12px;min-height:84px;
+  }
+  .money-wallet.good{border-style:solid;border-color:#16a34a;background:#f0fdf4}
+  .money-wallet.bad{border-style:solid;border-color:#dc2626;background:#fef2f2}
+  .wallet-head{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:8px;margin-bottom:8px;font-size:15px;font-weight:900;color:#0f172a;
+  }
+  .wallet-items{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .wallet-chip{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+    border-radius:999px;border:2px solid #0f766e;background:#ecfeff;
+    color:#0f766e;font-size:14px;font-weight:900;cursor:pointer;font-family:inherit;
+  }
+  .money-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+
   .cols-wrap{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:12px 0}
   .col-grid{display:flex;flex-direction:column;gap:10px;min-width:142px;flex:1;max-width:270px}
   .c-item{
@@ -414,12 +449,13 @@
     {day:4, icon:"👑", title:"وسام فرسان الحساب", tip:"اكتمال التحدي الصفي الأربعة", cls:"m-4"}
   ];
   var GAMES = [
-    {id:"add",  name:"الجمع الرأسي"},
-    {id:"sub",  name:"الطرح"},
-    {id:"cmp",  name:"المقارنة"},
-    {id:"pv",   name:"القيمة المنزلية"},
-    {id:"col",  name:"العمودان"},
-    {id:"tens", name:"الآحاد والعشرات"}
+    {id:"add",   name:"الجمع الرأسي"},
+    {id:"sub",   name:"الطرح"},
+    {id:"cmp",   name:"المقارنة"},
+    {id:"pv",    name:"القيمة المنزلية"},
+    {id:"col",   name:"العمودان"},
+    {id:"tens",  name:"الآحاد والعشرات"},
+    {id:"money", name:"النقود"}
   ];
   var COL_PALETTE = ["#fef3c7","#fce7f3","#e0f2fe","#dcfce7","#ede9fe","#ffedd5","#e0e7ff","#cffafe"];
   var COL_BORDERS = ["#d97706","#db2777","#0284c7","#16a34a","#7c3aed","#ea580c","#4f46e5","#0891b2"];
@@ -455,6 +491,22 @@
     var a=t1*10+o1,b=t2*10+o2;
     if(b>a){var tmp=a;a=b;b=tmp;}
     return {a:a,b:b};
+  }
+
+  function renderSaudiNoteSvg(val){
+    var txt = ar(val);
+    if(val === 1){
+      return "<svg width='78' height='78' viewBox='0 0 80 80' aria-label='١ ريال'><circle cx='40' cy='40' r='36' fill='#cbd5e1' stroke='#475569' stroke-width='3'/><circle cx='40' cy='40' r='26' fill='#f8fafc' stroke='#0f766e' stroke-width='2.5'/><text x='40' y='47' text-anchor='middle' font-size='24' font-weight='900' fill='#0f172a'>" + txt + "</text><text x='40' y='63' text-anchor='middle' font-size='10' font-weight='800' fill='#0f766e'>ريال</text></svg>";
+    }
+    if(val === 2){
+      return "<svg width='84' height='84' viewBox='0 0 84 84' aria-label='٢ ريال'><circle cx='42' cy='42' r='38' fill='#e2e8f0' stroke='#334155' stroke-width='3'/><circle cx='42' cy='42' r='27' fill='#fef3c7' stroke='#b45309' stroke-width='2.5'/><text x='42' y='49' text-anchor='middle' font-size='24' font-weight='900' fill='#78350f'>" + txt + "</text><text x='42' y='65' text-anchor='middle' font-size='10' font-weight='800' fill='#92400e'>ريالان</text></svg>";
+    }
+    var palette = {
+      5:  {bg:"#dcfce7", fg:"#14532d", bd:"#16a34a", accent:"#86efac", lbl:"٥ ريالات"},
+      10: {bg:"#dbeafe", fg:"#1e3a8a", bd:"#2563eb", accent:"#93c5fd", lbl:"١٠ ريالات"},
+      50: {bg:"#fef3c7", fg:"#78350f", bd:"#d97706", accent:"#fcd34d", lbl:"٥٠ ريالاً"}
+    }[val] || {bg:"#e2e8f0", fg:"#0f172a", bd:"#475569", accent:"#cbd5e1", lbl:txt};
+    return "<svg width='134' height='74' viewBox='0 0 134 74' aria-label='" + palette.lbl + "'><rect x='2' y='2' width='130' height='70' rx='12' fill='" + palette.bg + "' stroke='" + palette.bd + "' stroke-width='3'/><rect x='11' y='11' width='112' height='52' rx='8' fill='none' stroke='" + palette.accent + "' stroke-width='2' stroke-dasharray='5 4'/><circle cx='67' cy='37' r='19' fill='#ffffff' opacity='.85'/><text x='67' y='44' text-anchor='middle' font-size='22' font-weight='900' fill='" + palette.fg + "'>" + txt + "</text><text x='25' y='25' text-anchor='middle' font-size='11' font-weight='900' fill='" + palette.fg + "'>" + txt + "</text><text x='109' y='57' text-anchor='middle' font-size='11' font-weight='900' fill='" + palette.fg + "'>" + txt + "</text></svg>";
   }
 
   function defaultState(){
@@ -557,7 +609,7 @@
     if(allDone){
       if(state.days < MAX_DAYS) state.days += 1;
       state.doneToday = {};
-      extraSub = "اكتملت المهارات الست وحصل الصف على «" + MEDALS[Math.min(state.days,MAX_DAYS)-1].title + "»!";
+      extraSub = "اكتملت المهارات وحصل الصف على «" + MEDALS[Math.min(state.days,MAX_DAYS)-1].title + "»!";
     }
     state.qIdx = 1; state.lives = 3; saveState(); renderTop();
     var chipsHtml = GAMES.map(function(g){
@@ -939,6 +991,93 @@
       document.getElementById("tPlus").onclick=function(){if(tCur<9){tCur++;draw();}};document.getElementById("tMinus").onclick=function(){if(tCur>0){tCur--;draw();}};
       document.getElementById("oPlus").onclick=function(){if(oCur<9){oCur++;draw();}};document.getElementById("oMinus").onclick=function(){if(oCur>0){oCur--;draw();}};
       document.getElementById("chkTens").onclick=function(){handleAnswer(tCur===tTarget&&oCur===oTarget,document.getElementById("chkTens"));};
+    }else if(g==="money"){
+      var targetAmt = rand(6, 75);
+      var denomList = [1, 2, 5, 10, 50];
+      var wallet = [];
+      var lockedMoney = false;
+
+      box.innerHTML =
+        "<div class='q-badge'>النقود السعودية — الإصدار السادس</div>" +
+        "<div class='q-prompt'>كوّن المبلغ المطلوب من الفئات الحديثة ثم اضغط «تحقق»:</div>" +
+        "<div class='money-target'>💰 المطلوب: " + ar(targetAmt) + " ريالاً</div>" +
+        "<div class='money-tray' id='moneyTray'></div>" +
+        "<div class='money-wallet' id='moneyWallet'>" +
+          "<div class='wallet-head'>" +
+            "<span>المحفظة: <strong id='walletSum'>٠</strong> ريال</span>" +
+            "<span class='sub-note'>انقر على أي فئة داخل المحفظة لإزالتها</span>" +
+          "</div>" +
+          "<div class='wallet-items' id='walletItems'></div>" +
+        "</div>" +
+        "<div class='money-actions'>" +
+          "<button type='button' class='btn' id='btnClearWallet'>🔄 تفريغ المحفظة</button>" +
+          "<button type='button' class='cnt-check' id='chkMoney'>✓ تحقق</button>" +
+        "</div>";
+
+      var tray = document.getElementById("moneyTray");
+      var walletBox = document.getElementById("moneyWallet");
+      var walletItems = document.getElementById("walletItems");
+      var walletSum = document.getElementById("walletSum");
+
+      function currentSum(){
+        return wallet.reduce(function(acc, v){ return acc + v; }, 0);
+      }
+
+      function renderWallet(){
+        walletSum.textContent = ar(currentSum());
+        if(!wallet.length){
+          walletItems.innerHTML = "<span class='sub-note'>لم تُضف نقوداً بعد</span>";
+          return;
+        }
+        walletItems.innerHTML = wallet.map(function(v, idx){
+          return "<button type='button' class='wallet-chip' data-i='" + idx + "'>" + ar(v) + " ✕</button>";
+        }).join("");
+        walletItems.querySelectorAll(".wallet-chip").forEach(function(chip){
+          chip.onclick = function(){
+            if(lockedMoney) return;
+            var i = Number(chip.getAttribute("data-i"));
+            wallet.splice(i, 1);
+            walletBox.classList.remove("good","bad");
+            renderWallet();
+          };
+        });
+      }
+
+      denomList.forEach(function(v){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "money-btn";
+        b.innerHTML = renderSaudiNoteSvg(v);
+        b.onclick = function(){
+          if(lockedMoney) return;
+          wallet.push(v);
+          walletBox.classList.remove("good","bad");
+          renderWallet();
+        };
+        tray.appendChild(b);
+      });
+
+      document.getElementById("btnClearWallet").onclick = function(){
+        if(lockedMoney) return;
+        wallet = [];
+        walletBox.classList.remove("good","bad");
+        renderWallet();
+      };
+
+      document.getElementById("chkMoney").onclick = function(){
+        if(lockedMoney) return;
+        var sum = currentSum();
+        if(sum === targetAmt){
+          lockedMoney = true;
+          walletBox.classList.add("good");
+          handleAnswer(true, null);
+        }else{
+          walletBox.classList.add("bad");
+          handleAnswer(false, null);
+        }
+      };
+
+      renderWallet();
     }
   }
 
