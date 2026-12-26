@@ -637,7 +637,7 @@
       var qItems = shuffle(pairs.map(function(p,idx){
         return {id:p.id, qTxt:p.q, bg:COL_PALETTE[idx%8], border:COL_BORDERS[idx%8], used:false};
       }));
-      var selQIdx = null, draggedQIdx = null, historyStack = [], phase = "play";
+      var selQIdx = null, draggedQIdx = null, phase = "play";
 
       box.innerHTML =
         "<div class='q-badge'>العمودان</div>" +
@@ -661,20 +661,8 @@
         var qIdx = slot.matched.qIdx;
         if(qItems[qIdx]) qItems[qIdx].used = false;
         slot.matched = null;
-        historyStack = historyStack.filter(function(h){ return h !== slotIdx; });
         selQIdx = keepSelected ? qIdx : null;
         setMsg(keepSelected ? "اختر الناتج الجديد لتغيير الإجابة" : "تم فك التوصيل — يمكنك تعديل الإجابة", "");
-        renderColumns();
-      }
-
-      function clearAllMatches(){
-        if(phase !== "play") return;
-        ansSlots.forEach(function(s){ s.matched = null; });
-        qItems.forEach(function(q){ q.used = false; });
-        historyStack = [];
-        selQIdx = null;
-        draggedQIdx = null;
-        setMsg("تمت إعادة ضبط التوصيلات الأربعة", "");
         renderColumns();
       }
 
@@ -695,7 +683,6 @@
           bg: qItem.bg,
           border: qItem.border
         };
-        historyStack.push(slotIdx);
         selQIdx = null;
         draggedQIdx = null;
 
@@ -870,25 +857,6 @@
           }
           cAns.appendChild(btn);
         });
-
-        if(phase === "play" && historyStack.length > 0){
-          var undoBtn = document.createElement("button");
-          undoBtn.type = "button";
-          undoBtn.className = "btn";
-          undoBtn.textContent = "↩️ فك آخر توصيل";
-          undoBtn.onclick = function(){
-            var lastSlotIdx = historyStack.pop();
-            if(lastSlotIdx !== undefined) unmatchSlot(lastSlotIdx, false);
-          };
-          toolbar.appendChild(undoBtn);
-
-          var resetColBtn = document.createElement("button");
-          resetColBtn.type = "button";
-          resetColBtn.className = "btn";
-          resetColBtn.textContent = "🔄 تصفير التوصيلات";
-          resetColBtn.onclick = clearAllMatches;
-          toolbar.appendChild(resetColBtn);
-        }
 
         if(phase === "done"){
           var nextBtn = document.createElement("button");
