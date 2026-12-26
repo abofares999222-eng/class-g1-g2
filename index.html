@@ -232,9 +232,14 @@
   }
   .wallet-items{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
   .wallet-chip{
-    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+    display:inline-flex;align-items:stretch;overflow:hidden;padding:0;
     border-radius:999px;border:2px solid #0f766e;background:#ecfeff;
     color:#0f766e;font-size:14px;font-weight:900;cursor:pointer;font-family:inherit;
+  }
+  .wallet-chip-val{padding:6px 12px;direction:ltr;unicode-bidi:isolate}
+  .wallet-chip-del{
+    padding:6px 10px;background:#fee2e2;color:#991b1b;
+    border-right:1.5px solid #fca5a5;font-size:13px;
   }
   .money-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
 
@@ -1030,7 +1035,7 @@
           return;
         }
         walletItems.innerHTML = wallet.map(function(v, idx){
-          return "<button type='button' class='wallet-chip' data-i='" + idx + "'>" + ar(v) + " ✕</button>";
+          return "<button type='button' class='wallet-chip' data-i='" + idx + "' title='إزالة الفئة'><span class='wallet-chip-val'>" + ar(v) + " ريال</span><span class='wallet-chip-del' aria-hidden='true'>🗑</span></button>";
         }).join("");
         walletItems.querySelectorAll(".wallet-chip").forEach(function(chip){
           chip.onclick = function(){
