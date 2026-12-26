@@ -169,38 +169,39 @@
   .opt.selected-sym{box-shadow:0 0 0 3.5px #0f766e;border-color:#0f766e!important;background:#ccfbf1!important;color:#115e59}
   .cmp-actions{display:flex;justify-content:center;margin-top:14px}
 
-  .pv-num{display:inline-block;padding:2px 10px;border-radius:10px;background:#fff;border:2px solid #cbd5e1}
-  .pv-target{display:inline-block;padding:2px 10px;border-radius:10px;background:#fef9c3;border:2px solid #facc15}
-  .pv-stage{
-    max-width:520px;margin:8px auto 0;background:#fff;border-radius:18px;
-    padding:16px;border:2.5px solid #cbd5e1;display:flex;flex-direction:column;gap:12px;
+  .pv-num-frame{
+    display:inline-flex;align-items:center;gap:4px;
+    direction:ltr;unicode-bidi:isolate;
+    background:#fff;border:2.5px solid #0f172a;border-radius:16px;
+    padding:8px 14px;margin:0 6px;vertical-align:middle;
+    box-shadow:0 4px 0 rgba(15,23,42,.12);
   }
-  .pv-drop{
-    min-height:68px;border-radius:16px;border:3px dashed #0369a1;background:#f0f9ff;
-    display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#0c4a6e;
-    transition:all .2s ease;
+  .pv-digit{
+    position:relative;display:inline-flex;flex-direction:column;align-items:center;
+    min-width:44px;padding:4px 8px;border-radius:12px;font-size:30px;font-weight:900;
   }
-  .pv-drop.drag-over{background:#e0f2fe;border-color:#0f766e;transform:scale(1.02)}
-  .pv-drop.filled{border-style:solid;background:#ecfeff;color:#0f172a}
-  .pv-drop.good{border-color:#16a34a;background:#dcfce7;color:#14532d}
-  .pv-drop.bad{border-color:#dc2626;background:#fee2e2;color:#991b1b}
-  .pv-parts{
-    display:grid;grid-template-columns:1fr 1fr;gap:12px;
-    opacity:.35;pointer-events:none;transition:opacity .25s ease;
+  .pv-digit.dim{opacity:.42;color:#475569;background:#f1f5f9;border:2px dashed #cbd5e1}
+  .pv-digit.spot-tens{
+    background:#fef3c7;color:#92400e;border:3px solid #d97706;
+    transform:translateY(-5px) scale(1.08);
+    box-shadow:0 0 0 4px rgba(217,119,6,.25);
+    animation:pvPulse .9s ease-in-out 2;
   }
-  .pv-parts.open{opacity:1;pointer-events:auto}
-  .pv-part{
-    padding:14px 10px;border-radius:16px;border:3px solid #cbd5e1;
-    background:#f8fafc;cursor:pointer;font-family:inherit;font-weight:900;
-    display:flex;flex-direction:column;align-items:center;gap:4px;
-    transition:transform .2s ease,box-shadow .2s ease;
+  .pv-digit.spot-ones{
+    background:#dcfce7;color:#14532d;border:3px solid #16a34a;
+    transform:translateY(-5px) scale(1.08);
+    box-shadow:0 0 0 4px rgba(22,163,74,.25);
+    animation:pvPulse .9s ease-in-out 2;
   }
-  .pv-part.tens-part{background:#fffbeb;border-color:#d97706;color:#92400e}
-  .pv-part.ones-part{background:#f0fdf4;border-color:#16a34a;color:#14532d}
-  .pv-part.selected{transform:scale(1.04);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
-  .pv-part-val{font-size:32px;line-height:1.1}
-  .pv-part-lbl{font-size:12px;font-weight:800;opacity:.9}
-  .pv-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  .pv-pointer{
+    position:absolute;top:-20px;font-size:13px;line-height:1;font-weight:900;
+  }
+  .pv-digit.spot-tens .pv-pointer{color:#b45309}
+  .pv-digit.spot-ones .pv-pointer{color:#15803d}
+  @keyframes pvPulse{
+    0%,100%{transform:translateY(-5px) scale(1.08)}
+    50%{transform:translateY(-8px) scale(1.13)}
+  }
 
   .cols-wrap{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:12px 0}
   .col-grid{display:flex;flex-direction:column;gap:10px;min-width:142px;flex:1;max-width:270px}
@@ -633,95 +634,49 @@
     }else if(g==="pv"){
       var n,t,o; do{n=rand(12,98);t=Math.floor(n/10);o=n%10;}while(t===o||o===0);
       var askT=Math.random()>=.5,ans=askT?t*10:o;
-      var targetDigit=askT?t:o;
-      var unpacked=false, pickedVal=null, pickedKind=null, lockedPv=false, draggedKind=null;
+      var curValPv=0, lockedPv=false;
+
+      var tensCls = askT ? "spot-tens" : "dim";
+      var onesCls = !askT ? "spot-ones" : "dim";
+      var tensPointer = askT ? "<span class='pv-pointer'>▼</span>" : "";
+      var onesPointer = !askT ? "<span class='pv-pointer'>▼</span>" : "";
+
+      var framedNum =
+        "<span class='pv-num-frame'>" +
+          "<span class='pv-digit " + tensCls + "'>" + tensPointer + ar(t) + "</span>" +
+          "<span class='pv-digit " + onesCls + "'>" + onesPointer + ar(o) + "</span>" +
+        "</span>";
 
       box.innerHTML =
-        "<div class='q-badge'>مفكك الأصفار</div>" +
-        "<div class='q-prompt'>ما القيمة المنزلية للرقم <span class='pv-target'>" + ar(targetDigit) + "</span> في <span class='pv-num'>" + colorNum(n) + "</span>؟</div>" +
-        "<div class='pv-stage'>" +
-          "<div class='pv-drop' id='pvDrop'>اسحب أو اختر قيمة الرقم " + ar(targetDigit) + " بعد الفك</div>" +
-          "<div class='pv-parts' id='pvParts'>" +
-            "<button type='button' class='pv-part tens-part' id='partTens' draggable='true'>" +
-              "<span class='pv-part-val'>" + ar(t * 10) + "</span>" +
-              "<span class='pv-part-lbl'>عشرات</span>" +
-            "</button>" +
-            "<button type='button' class='pv-part ones-part' id='partOnes' draggable='true'>" +
-              "<span class='pv-part-val'>" + ar(o) + "</span>" +
-              "<span class='pv-part-lbl'>آحاد</span>" +
-            "</button>" +
-          "</div>" +
-          "<div class='pv-actions'>" +
-            "<button type='button' class='btn btn-main' id='btnUnpack'>🔓 فكّ العدد</button>" +
-            "<button type='button' class='cnt-check' id='chkPv'>✓ تحقق</button>" +
-          "</div>" +
+        "<div class='q-badge'>القيمة المنزلية</div>" +
+        "<div class='q-prompt'>ما القيمة المنزلية للرقم المقصود في العدد " + framedNum + "؟</div>" +
+        "<div class='ans-slot' id='pvSlot' style='display:inline-block;margin:8px auto 12px'>" + colorNum(curValPv) + "</div>" +
+        "<div class='counter-ctrl'>" +
+          "<button class='cnt-btn plus-tens' id='pvPlus10' type='button'><span class='num-dir'>+" + ar(10) + "</span></button>" +
+          "<button class='cnt-btn plus-ones' id='pvPlus1' type='button'>+</button>" +
+          "<button class='cnt-btn minus-ones' id='pvMinus1' type='button'>−</button>" +
+          "<button class='cnt-btn minus-tens' id='pvMinus10' type='button'><span class='num-dir'>−" + ar(10) + "</span></button>" +
+          "<button class='cnt-check' id='chkPv' type='button'>✓ تحقق</button>" +
         "</div>";
 
-      var pvDrop=document.getElementById("pvDrop");
-      var pvParts=document.getElementById("pvParts");
-      var partTens=document.getElementById("partTens");
-      var partOnes=document.getElementById("partOnes");
-      var btnUnpack=document.getElementById("btnUnpack");
-      var chkPv=document.getElementById("chkPv");
-
-      function selectPart(kind){
-        if(!unpacked || lockedPv) return;
-        pickedKind = kind;
-        pickedVal = (kind === "tens") ? (t * 10) : o;
-        partTens.classList.toggle("selected", kind === "tens");
-        partOnes.classList.toggle("selected", kind === "ones");
-        pvDrop.classList.remove("bad");
-        pvDrop.classList.add("filled");
-        pvDrop.textContent = ar(pickedVal) + " (" + (kind === "tens" ? "عشرات" : "آحاد") + ")";
-        setMsg("تم اختيار " + ar(pickedVal) + " — اضغط «✓ تحقق»", "");
+      var pvSlot=document.getElementById("pvSlot"), chkPv=document.getElementById("chkPv");
+      function stepPv(d){
+        if(!lockedPv){
+          curValPv = Math.max(0, Math.min(99, curValPv + d));
+          pvSlot.classList.remove("bad");
+          pvSlot.innerHTML = colorNum(curValPv);
+        }
       }
-
-      btnUnpack.onclick = function(){
+      document.getElementById("pvPlus1").onclick=function(){stepPv(1);};
+      document.getElementById("pvMinus1").onclick=function(){stepPv(-1);};
+      document.getElementById("pvPlus10").onclick=function(){stepPv(10);};
+      document.getElementById("pvMinus10").onclick=function(){stepPv(-10);};
+      chkPv.onclick=function(){
         if(lockedPv) return;
-        unpacked = true;
-        btnUnpack.disabled = true;
-        pvParts.classList.add("open");
-        setMsg("انقر أو اسحب القيمة المضيئة للرقم " + ar(targetDigit), "");
-      };
-
-      partTens.onclick = function(){ selectPart("tens"); };
-      partOnes.onclick = function(){ selectPart("ones"); };
-
-      partTens.addEventListener("dragstart", function(){ draggedKind = "tens"; });
-      partOnes.addEventListener("dragstart", function(){ draggedKind = "ones"; });
-      partTens.addEventListener("dragend", function(){ draggedKind = null; });
-      partOnes.addEventListener("dragend", function(){ draggedKind = null; });
-
-      pvDrop.addEventListener("dragover", function(e){
-        if(!unpacked || lockedPv) return;
-        e.preventDefault();
-        pvDrop.classList.add("drag-over");
-      });
-      pvDrop.addEventListener("dragleave", function(){ pvDrop.classList.remove("drag-over"); });
-      pvDrop.addEventListener("drop", function(e){
-        e.preventDefault();
-        pvDrop.classList.remove("drag-over");
-        if(draggedKind) selectPart(draggedKind);
-      });
-
-      chkPv.onclick = function(){
-        if(lockedPv) return;
-        if(!unpacked){
-          setMsg("اضغط «🔓 فكّ العدد» أولاً", "no");
-          return;
-        }
-        if(pickedVal === null){
-          setMsg("اختر قيمة الرقم المطلوب أولاً", "no");
-          return;
-        }
-        if(pickedVal === ans){
-          lockedPv = true;
-          chkPv.disabled = true;
-          pvDrop.classList.add("good");
-          handleAnswer(true, null);
+        if(curValPv===ans){
+          lockedPv=true; chkPv.disabled=true; pvSlot.classList.add("good"); handleAnswer(true,null);
         }else{
-          pvDrop.classList.add("bad");
-          handleAnswer(false, null);
+          pvSlot.classList.add("bad"); handleAnswer(false,null);
         }
       };
     }else if(g==="col"){
