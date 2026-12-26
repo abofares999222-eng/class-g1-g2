@@ -811,9 +811,9 @@
             if(phase === "grading" || phase === "sorting" || phase === "done"){
               btn.classList.add(isOk ? "res-ok" : "res-no");
               var mark = isOk ? "✓ " : "✗ ";
-              btn.innerHTML = "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span><bdi>" + mark + slot.matched.qTxt + " = " + slot.aTxt + "</bdi>";
+              btn.innerHTML = "<span class='rank-tag'>" + ar(slotIdx + 1) + "</span><span dir='ltr' style='display:inline-block'>" + mark + slot.matched.qTxt + " = " + slot.aTxt + "</span>";
             }else{
-              btn.innerHTML = "<bdi>" + slot.matched.qTxt + " = " + slot.aTxt + "</bdi><span class='sub-note'>انقر لفك أو تغيير الناتج</span>";
+              btn.innerHTML = "<span dir='ltr' style='display:inline-block'>" + slot.matched.qTxt + " = " + slot.aTxt + "</span><span class='sub-note'>انقر لفك أو تغيير الناتج</span>";
               btn.onclick = function(){ unmatchSlot(slotIdx, true); };
               btn.addEventListener("dragover", function(e){
                 e.preventDefault();
