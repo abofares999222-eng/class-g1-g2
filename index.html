@@ -171,6 +171,33 @@
 
   .pv-num{display:inline-block;padding:2px 10px;border-radius:10px;background:#fff;border:2px solid #cbd5e1}
   .pv-target{display:inline-block;padding:2px 10px;border-radius:10px;background:#fef9c3;border:2px solid #facc15}
+  .pv-breaker{
+    display:inline-flex;flex-direction:column;align-items:center;gap:12px;
+    background:#fff;border-radius:18px;padding:16px 24px;border:2.5px solid #cbd5e1;
+    margin:6px auto 12px;max-width:440px;width:100%;
+  }
+  .pv-lamp-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .pv-lamp{
+    padding:4px 12px;border-radius:999px;font-size:13px;font-weight:900;
+    border:2px solid #cbd5e1;background:#f8fafc;color:#475569;
+  }
+  .pv-lamp.on-ones{background:#dcfce7;border-color:#16a34a;color:#14532d;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+  .pv-lamp.on-tens{background:#fef3c7;border-color:#d97706;color:#92400e;box-shadow:0 0 0 3px rgba(217,119,6,.22)}
+  .pv-screen{
+    min-width:160px;padding:10px 22px;border-radius:16px;
+    border:3px dashed #0369a1;background:#f0f9ff;
+    font-size:42px;font-weight:900;color:#0f172a;letter-spacing:2px;
+  }
+  .pv-screen.is-ones{border-style:solid;border-color:#16a34a;background:#f0fdf4;color:#14532d}
+  .pv-screen.is-tens{border-style:solid;border-color:#d97706;background:#fffbeb;color:#92400e}
+  .pv-screen.good{border-style:solid;border-color:#16a34a;background:#dcfce7}
+  .pv-screen.bad{border-style:solid;border-color:#dc2626;background:#fee2e2}
+  .pv-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+  .pv-toggle{
+    padding:12px 18px;border-radius:14px;border:2.5px solid #0f766e;
+    background:#ecfeff;color:#0f766e;font-size:17px;font-weight:900;
+    cursor:pointer;font-family:inherit;
+  }
   .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:460px;margin:12px auto 0}
   .opt{
     padding:14px;border-radius:14px;border:2.5px solid #cbd5e1;
@@ -614,10 +641,71 @@
     }else if(g==="pv"){
       var n,t,o; do{n=rand(12,98);t=Math.floor(n/10);o=n%10;}while(t===o||o===0);
       var askT=Math.random()>=.5,ans=askT?t*10:o;
-      var opts=shuffle([ans,askT?t:o*10,t+o,ans+10>90?ans-10:ans+10]);
-      box.innerHTML="<div class='q-badge'>القيمة المنزلية</div><div class='q-prompt'>ما القيمة المنزلية للرقم <span class='pv-target'>"+ar(askT?t:o)+"</span> في <span class='pv-num'>"+colorNum(n)+"</span>؟</div><div class='opts' id='opts'></div>";
-      var ob=document.getElementById("opts");
-      opts.forEach(function(v){var b=document.createElement("button");b.className="opt";b.textContent=ar(v);b.onclick=function(){handleAnswer(v===ans,b);};ob.appendChild(b);});
+      var targetDigit=askT?t:o;
+      var modePv=null, lockedPv=false;
+
+      box.innerHTML =
+        "<div class='q-badge'>مفكك الأصفار</div>" +
+        "<div class='q-prompt'>ما القيمة المنزلية للرقم <span class='pv-target'>" + ar(targetDigit) + "</span> في <span class='pv-num'>" + colorNum(n) + "</span>؟</div>" +
+        "<div class='pv-breaker'>" +
+          "<div class='pv-lamp-row'>" +
+            "<span class='pv-lamp' id='lampOnes'>💡 آحاد (" + ar(targetDigit) + ")</span>" +
+            "<span class='pv-lamp' id='lampTens'>💡 عشرات (" + ar(targetDigit * 10) + ")</span>" +
+          "</div>" +
+          "<div class='pv-screen' id='pvScreen'>؟</div>" +
+          "<div class='pv-controls'>" +
+            "<button class='pv-toggle' id='btnToggleZero' type='button'>🔄 بدّل: أضف/أزل صفر العشرات</button>" +
+            "<button class='cnt-check' id='chkPv' type='button'>✓ تحقق</button>" +
+          "</div>" +
+        "</div>";
+
+      var pvScreen=document.getElementById("pvScreen");
+      var lampOnes=document.getElementById("lampOnes");
+      var lampTens=document.getElementById("lampTens");
+      var btnToggle=document.getElementById("btnToggleZero");
+      var chkPv=document.getElementById("chkPv");
+
+      function drawPv(){
+        pvScreen.classList.remove("is-ones","is-tens","bad");
+        lampOnes.classList.remove("on-ones");
+        lampTens.classList.remove("on-tens");
+        if(modePv === "ones"){
+          pvScreen.textContent = ar(targetDigit);
+          pvScreen.classList.add("is-ones");
+          lampOnes.classList.add("on-ones");
+          btnToggle.textContent = "➕ أضف صفراً للعشرات (" + ar(targetDigit * 10) + ")";
+        }else if(modePv === "tens"){
+          pvScreen.textContent = ar(targetDigit * 10);
+          pvScreen.classList.add("is-tens");
+          lampTens.classList.add("on-tens");
+          btnToggle.textContent = "➖ أزل الصفر للآحاد (" + ar(targetDigit) + ")";
+        }else{
+          pvScreen.textContent = "؟";
+          btnToggle.textContent = "🔄 أظهر قيمة الرقم (" + ar(targetDigit) + " / " + ar(targetDigit * 10) + ")";
+        }
+      }
+      drawPv();
+
+      btnToggle.onclick = function(){
+        if(lockedPv) return;
+        modePv = (modePv === "tens") ? "ones" : "tens";
+        setMsg("اقرأ القيمة بصوت عالٍ ثم اضغط «تحقق»", "");
+        drawPv();
+      };
+      chkPv.onclick = function(){
+        if(lockedPv || !modePv) return;
+        var val = (modePv === "tens") ? (targetDigit * 10) : targetDigit;
+        if(val === ans){
+          lockedPv = true;
+          chkPv.disabled = true;
+          btnToggle.disabled = true;
+          pvScreen.classList.add("good");
+          handleAnswer(true, null);
+        }else{
+          pvScreen.classList.add("bad");
+          handleAnswer(false, null);
+        }
+      };
     }else if(g==="col"){
       var pairs=[], usedSums={}, guard=0;
       while(pairs.length<4 && guard<300){
