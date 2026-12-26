@@ -171,44 +171,36 @@
 
   .pv-num{display:inline-block;padding:2px 10px;border-radius:10px;background:#fff;border:2px solid #cbd5e1}
   .pv-target{display:inline-block;padding:2px 10px;border-radius:10px;background:#fef9c3;border:2px solid #facc15}
-  .pv-breaker{
-    display:inline-flex;flex-direction:column;align-items:center;gap:12px;
-    background:#fff;border-radius:18px;padding:16px 24px;border:2.5px solid #cbd5e1;
-    margin:6px auto 12px;max-width:440px;width:100%;
+  .pv-stage{
+    max-width:520px;margin:8px auto 0;background:#fff;border-radius:18px;
+    padding:16px;border:2.5px solid #cbd5e1;display:flex;flex-direction:column;gap:12px;
   }
-  .pv-lamp-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-  .pv-lamp{
-    padding:4px 12px;border-radius:999px;font-size:13px;font-weight:900;
-    border:2px solid #cbd5e1;background:#f8fafc;color:#475569;
+  .pv-drop{
+    min-height:68px;border-radius:16px;border:3px dashed #0369a1;background:#f0f9ff;
+    display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#0c4a6e;
+    transition:all .2s ease;
   }
-  .pv-lamp.on-ones{background:#dcfce7;border-color:#16a34a;color:#14532d;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
-  .pv-lamp.on-tens{background:#fef3c7;border-color:#d97706;color:#92400e;box-shadow:0 0 0 3px rgba(217,119,6,.22)}
-  .pv-screen{
-    min-width:160px;padding:10px 22px;border-radius:16px;
-    border:3px dashed #0369a1;background:#f0f9ff;
-    font-size:42px;font-weight:900;color:#0f172a;letter-spacing:2px;
+  .pv-drop.drag-over{background:#e0f2fe;border-color:#0f766e;transform:scale(1.02)}
+  .pv-drop.filled{border-style:solid;background:#ecfeff;color:#0f172a}
+  .pv-drop.good{border-color:#16a34a;background:#dcfce7;color:#14532d}
+  .pv-drop.bad{border-color:#dc2626;background:#fee2e2;color:#991b1b}
+  .pv-parts{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;
+    opacity:.35;pointer-events:none;transition:opacity .25s ease;
   }
-  .pv-screen.is-ones{border-style:solid;border-color:#16a34a;background:#f0fdf4;color:#14532d}
-  .pv-screen.is-tens{border-style:solid;border-color:#d97706;background:#fffbeb;color:#92400e}
-  .pv-screen.good{border-style:solid;border-color:#16a34a;background:#dcfce7}
-  .pv-screen.bad{border-style:solid;border-color:#dc2626;background:#fee2e2}
-  .pv-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
-  .pv-toggle{
-    padding:12px 18px;border-radius:14px;border:2.5px solid #0f766e;
-    background:#ecfeff;color:#0f766e;font-size:17px;font-weight:900;
-    cursor:pointer;font-family:inherit;
+  .pv-parts.open{opacity:1;pointer-events:auto}
+  .pv-part{
+    padding:14px 10px;border-radius:16px;border:3px solid #cbd5e1;
+    background:#f8fafc;cursor:pointer;font-family:inherit;font-weight:900;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    transition:transform .2s ease,box-shadow .2s ease;
   }
-  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:460px;margin:12px auto 0}
-  .opt{
-    padding:14px;border-radius:14px;border:2.5px solid #cbd5e1;
-    background:#fff;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;color:#0f172a;
-  }
-  .opt:nth-child(4n+1){border-color:#7dd3fc;background:#f0f9ff}
-  .opt:nth-child(4n+2){border-color:#86efac;background:#f0fdf4}
-  .opt:nth-child(4n+3){border-color:#fde047;background:#fefce8}
-  .opt:nth-child(4n+4){border-color:#f9a8d4;background:#fdf2f8}
-  .opt.good{background:#dcfce7!important;border-color:#16a34a!important;color:#166534}
-  .opt.bad{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b}
+  .pv-part.tens-part{background:#fffbeb;border-color:#d97706;color:#92400e}
+  .pv-part.ones-part{background:#f0fdf4;border-color:#16a34a;color:#14532d}
+  .pv-part.selected{transform:scale(1.04);box-shadow:0 0 0 4px rgba(15,118,110,.35)}
+  .pv-part-val{font-size:32px;line-height:1.1}
+  .pv-part-lbl{font-size:12px;font-weight:800;opacity:.9}
+  .pv-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 
   .cols-wrap{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:12px 0}
   .col-grid{display:flex;flex-direction:column;gap:10px;min-width:142px;flex:1;max-width:270px}
@@ -642,67 +634,93 @@
       var n,t,o; do{n=rand(12,98);t=Math.floor(n/10);o=n%10;}while(t===o||o===0);
       var askT=Math.random()>=.5,ans=askT?t*10:o;
       var targetDigit=askT?t:o;
-      var modePv=null, lockedPv=false;
+      var unpacked=false, pickedVal=null, pickedKind=null, lockedPv=false, draggedKind=null;
 
       box.innerHTML =
         "<div class='q-badge'>مفكك الأصفار</div>" +
         "<div class='q-prompt'>ما القيمة المنزلية للرقم <span class='pv-target'>" + ar(targetDigit) + "</span> في <span class='pv-num'>" + colorNum(n) + "</span>؟</div>" +
-        "<div class='pv-breaker'>" +
-          "<div class='pv-lamp-row'>" +
-            "<span class='pv-lamp' id='lampOnes'>💡 آحاد (" + ar(targetDigit) + ")</span>" +
-            "<span class='pv-lamp' id='lampTens'>💡 عشرات (" + ar(targetDigit * 10) + ")</span>" +
+        "<div class='pv-stage'>" +
+          "<div class='pv-drop' id='pvDrop'>اسحب أو اختر قيمة الرقم " + ar(targetDigit) + " بعد الفك</div>" +
+          "<div class='pv-parts' id='pvParts'>" +
+            "<button type='button' class='pv-part tens-part' id='partTens' draggable='true'>" +
+              "<span class='pv-part-val'>" + ar(t * 10) + "</span>" +
+              "<span class='pv-part-lbl'>عشرات</span>" +
+            "</button>" +
+            "<button type='button' class='pv-part ones-part' id='partOnes' draggable='true'>" +
+              "<span class='pv-part-val'>" + ar(o) + "</span>" +
+              "<span class='pv-part-lbl'>آحاد</span>" +
+            "</button>" +
           "</div>" +
-          "<div class='pv-screen' id='pvScreen'>؟</div>" +
-          "<div class='pv-controls'>" +
-            "<button class='pv-toggle' id='btnToggleZero' type='button'>🔄 بدّل: أضف/أزل صفر العشرات</button>" +
-            "<button class='cnt-check' id='chkPv' type='button'>✓ تحقق</button>" +
+          "<div class='pv-actions'>" +
+            "<button type='button' class='btn btn-main' id='btnUnpack'>🔓 فكّ العدد</button>" +
+            "<button type='button' class='cnt-check' id='chkPv'>✓ تحقق</button>" +
           "</div>" +
         "</div>";
 
-      var pvScreen=document.getElementById("pvScreen");
-      var lampOnes=document.getElementById("lampOnes");
-      var lampTens=document.getElementById("lampTens");
-      var btnToggle=document.getElementById("btnToggleZero");
+      var pvDrop=document.getElementById("pvDrop");
+      var pvParts=document.getElementById("pvParts");
+      var partTens=document.getElementById("partTens");
+      var partOnes=document.getElementById("partOnes");
+      var btnUnpack=document.getElementById("btnUnpack");
       var chkPv=document.getElementById("chkPv");
 
-      function drawPv(){
-        pvScreen.classList.remove("is-ones","is-tens","bad");
-        lampOnes.classList.remove("on-ones");
-        lampTens.classList.remove("on-tens");
-        if(modePv === "ones"){
-          pvScreen.textContent = ar(targetDigit);
-          pvScreen.classList.add("is-ones");
-          lampOnes.classList.add("on-ones");
-          btnToggle.textContent = "➕ أضف صفراً للعشرات (" + ar(targetDigit * 10) + ")";
-        }else if(modePv === "tens"){
-          pvScreen.textContent = ar(targetDigit * 10);
-          pvScreen.classList.add("is-tens");
-          lampTens.classList.add("on-tens");
-          btnToggle.textContent = "➖ أزل الصفر للآحاد (" + ar(targetDigit) + ")";
-        }else{
-          pvScreen.textContent = "؟";
-          btnToggle.textContent = "🔄 أظهر قيمة الرقم (" + ar(targetDigit) + " / " + ar(targetDigit * 10) + ")";
-        }
+      function selectPart(kind){
+        if(!unpacked || lockedPv) return;
+        pickedKind = kind;
+        pickedVal = (kind === "tens") ? (t * 10) : o;
+        partTens.classList.toggle("selected", kind === "tens");
+        partOnes.classList.toggle("selected", kind === "ones");
+        pvDrop.classList.remove("bad");
+        pvDrop.classList.add("filled");
+        pvDrop.textContent = ar(pickedVal) + " (" + (kind === "tens" ? "عشرات" : "آحاد") + ")";
+        setMsg("تم اختيار " + ar(pickedVal) + " — اضغط «✓ تحقق»", "");
       }
-      drawPv();
 
-      btnToggle.onclick = function(){
+      btnUnpack.onclick = function(){
         if(lockedPv) return;
-        modePv = (modePv === "tens") ? "ones" : "tens";
-        setMsg("اقرأ القيمة بصوت عالٍ ثم اضغط «تحقق»", "");
-        drawPv();
+        unpacked = true;
+        btnUnpack.disabled = true;
+        pvParts.classList.add("open");
+        setMsg("انقر أو اسحب القيمة المضيئة للرقم " + ar(targetDigit), "");
       };
+
+      partTens.onclick = function(){ selectPart("tens"); };
+      partOnes.onclick = function(){ selectPart("ones"); };
+
+      partTens.addEventListener("dragstart", function(){ draggedKind = "tens"; });
+      partOnes.addEventListener("dragstart", function(){ draggedKind = "ones"; });
+      partTens.addEventListener("dragend", function(){ draggedKind = null; });
+      partOnes.addEventListener("dragend", function(){ draggedKind = null; });
+
+      pvDrop.addEventListener("dragover", function(e){
+        if(!unpacked || lockedPv) return;
+        e.preventDefault();
+        pvDrop.classList.add("drag-over");
+      });
+      pvDrop.addEventListener("dragleave", function(){ pvDrop.classList.remove("drag-over"); });
+      pvDrop.addEventListener("drop", function(e){
+        e.preventDefault();
+        pvDrop.classList.remove("drag-over");
+        if(draggedKind) selectPart(draggedKind);
+      });
+
       chkPv.onclick = function(){
-        if(lockedPv || !modePv) return;
-        var val = (modePv === "tens") ? (targetDigit * 10) : targetDigit;
-        if(val === ans){
+        if(lockedPv) return;
+        if(!unpacked){
+          setMsg("اضغط «🔓 فكّ العدد» أولاً", "no");
+          return;
+        }
+        if(pickedVal === null){
+          setMsg("اختر قيمة الرقم المطلوب أولاً", "no");
+          return;
+        }
+        if(pickedVal === ans){
           lockedPv = true;
           chkPv.disabled = true;
-          btnToggle.disabled = true;
-          pvScreen.classList.add("good");
+          pvDrop.classList.add("good");
           handleAnswer(true, null);
         }else{
-          pvScreen.classList.add("bad");
+          pvDrop.classList.add("bad");
           handleAnswer(false, null);
         }
       };
